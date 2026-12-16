@@ -7,7 +7,9 @@ function ensureColumn(db, table, colName, colDef) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all();
   if (!cols.some((c) => c.name === colName)) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${colName} ${colDef}`);
+    return true;
   }
+  return false;
 }
 
 export function normalizeWhatsappDigits(raw) {
@@ -205,6 +207,10 @@ export function createDatabase(dbPath) {
       identity_policy TEXT NOT NULL DEFAULT 'REQUIRED' CHECK (identity_policy IN ('REQUIRED', 'OPTIONAL', 'HIDDEN')),
       require_selfie INTEGER NOT NULL DEFAULT 0,
       require_otp INTEGER NOT NULL DEFAULT 0,
+      certificate_release_mode TEXT NOT NULL DEFAULT 'AFTER_FINISH',
+      require_questionnaire INTEGER NOT NULL DEFAULT 0,
+      questionnaire_prompt TEXT NOT NULL DEFAULT 'Apa hal paling bermanfaat dari seminar ini atau pertanyaan Anda untuk narasumber?',
+      finished_at TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -372,6 +378,19 @@ export function createDatabase(dbPath) {
       FOREIGN KEY (user_id) REFERENCES participant_users(id) ON DELETE CASCADE,
       FOREIGN KEY (seminar_id) REFERENCES seminars(id) ON DELETE SET NULL
     );
+
+    CREATE TABLE IF NOT EXISTS questionnaire_responses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      seminar_id INTEGER NOT NULL,
+      registration_id INTEGER NOT NULL UNIQUE,
+      ticket_code TEXT NOT NULL UNIQUE,
+      rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+      question_answer TEXT NOT NULL DEFAULT '',
+      feedback TEXT NOT NULL DEFAULT '',
+      submitted_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (seminar_id) REFERENCES seminars(id) ON DELETE CASCADE,
+      FOREIGN KEY (registration_id) REFERENCES registrations(id) ON DELETE CASCADE
+    );
   `);
 
   // Safe migration for pre-existing local SQLite databases
@@ -389,6 +408,15 @@ export function createDatabase(dbPath) {
   ensureColumn(db, "seminars", "require_otp", "INTEGER NOT NULL DEFAULT 0");
   ensureColumn(db, "seminars", "banner_image", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "seminars", "brochure_image", "TEXT NOT NULL DEFAULT ''");
+  const addedCertReleaseMode = ensureColumn(db, "seminars", "certificate_release_mode", "TEXT NOT NULL DEFAULT 'AFTER_FINISH'");
+  ensureColumn(db, "seminars", "require_questionnaire", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn(
+    db,
+    "seminars",
+    "questionnaire_prompt",
+    "TEXT NOT NULL DEFAULT 'Apa hal paling bermanfaat dari seminar ini atau pertanyaan Anda untuk narasumber?'"
+  );
+  ensureColumn(db, "seminars", "finished_at", "TEXT");
 
   ensureColumn(db, "registrations", "ticket_hash", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "registrations", "scan_lat", "REAL");
@@ -434,11 +462,12 @@ export function createDatabase(dbPath) {
     CREATE INDEX IF NOT EXISTS idx_contact_inquiries_created ON contact_inquiries (id DESC);
     CREATE INDEX IF NOT EXISTS idx_participant_notes_user ON participant_notes (user_id, is_pinned DESC, updated_at DESC);
     CREATE INDEX IF NOT EXISTS idx_reg_participant_user ON registrations (participant_user_id, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_qresp_seminar ON questionnaire_responses (seminar_id, id DESC);
   `);
 
   seedDefaultOrganization(db);
   seedInitialSeminars(db);
-  backfillSecretsAndHashes(db);
+  backfillSecretsAndHashes(db, { addedCertReleaseMode });
   return db;
 }
 
@@ -453,7 +482,7 @@ function seedDefaultOrganization(db) {
   `).run();
 }
 
-function backfillSecretsAndHashes(db) {
+function backfillSecretsAndHashes(db, { addedCertReleaseMode = false } = {}) {
   const missingSecrets = db.prepare("SELECT id FROM seminars WHERE qr_secret = '' OR qr_secret IS NULL").all();
   const updSecret = db.prepare("UPDATE seminars SET qr_secret = ? WHERE id = ?");
   for (const row of missingSecrets) {
@@ -521,6 +550,15 @@ function backfillSecretsAndHashes(db) {
       updBrochureById.run(rule.brochure, row.id);
     }
   }
+
+  if (addedCertReleaseMode) {
+    db.prepare(`
+      UPDATE seminars
+      SET certificate_release_mode = 'AFTER_FINISH_AND_SURVEY',
+          require_questionnaire = 1
+      WHERE code = 'DMO26-5521' OR title LIKE '%Demo Day & Pameran Proyek%'
+    `).run();
+  }
 }
 
 function seedInitialSeminars(db) {
@@ -531,9 +569,10 @@ function seedInitialSeminars(db) {
     INSERT INTO seminars (
       code, qr_secret, title, category, speaker, organizer, event_date, location,
       latitude, longitude, radius_meters, quota, description, status,
-      registration_mode, identity_policy, require_selfie, require_otp
+      registration_mode, identity_policy, require_selfie, require_otp,
+      certificate_release_mode, require_questionnaire
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const seeds = [
@@ -556,6 +595,8 @@ function seedInitialSeminars(db) {
       "REQUIRED",
       0,
       0,
+      "AFTER_FINISH",
+      0,
     ],
     [
       "UIX26-3104",
@@ -576,6 +617,8 @@ function seedInitialSeminars(db) {
       "OPTIONAL",
       0,
       0,
+      "AFTER_FINISH",
+      0,
     ],
     [
       "DMO26-5521",
@@ -595,6 +638,8 @@ function seedInitialSeminars(db) {
       "OPEN",
       "OPTIONAL",
       1,
+      1,
+      "AFTER_FINISH_AND_SURVEY",
       1,
     ],
   ];

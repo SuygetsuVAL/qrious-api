@@ -46,6 +46,14 @@ test("[US-05 AC1] Sertifikat ditolak sebelum check-in (403) dan otomatis terceta
   const ctx = await startTestServer();
   try {
     const adminCookie = await loginAdmin(ctx.baseUrl);
+    // Set seminar 1 to IMMEDIATE certificate release mode for US-05 immediate issuance test
+    const sem1 = (await (await fetch(`${ctx.baseUrl}/api/seminars/1`)).json()).seminar;
+    const updModeRes = await fetch(`${ctx.baseUrl}/api/admin/seminars/1`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: adminCookie },
+      body: JSON.stringify({ ...sem1, certificate_release_mode: "IMMEDIATE" }),
+    });
+    assert.equal(updModeRes.status, 200);
 
     // 1. Register participant
     const regRes = await fetch(`${ctx.baseUrl}/api/registrations`, {
@@ -119,6 +127,14 @@ test("[US-05 AC2] Auto-trigger pengiriman E-Sertifikat via WhatsApp API pasca ch
   const ctx = await startTestServer();
   try {
     const adminCookie = await loginAdmin(ctx.baseUrl);
+    // Set seminar 1 to IMMEDIATE certificate release mode for US-05 auto-trigger on check-in test
+    const sem1 = (await (await fetch(`${ctx.baseUrl}/api/seminars/1`)).json()).seminar;
+    const updModeRes = await fetch(`${ctx.baseUrl}/api/admin/seminars/1`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: adminCookie },
+      body: JSON.stringify({ ...sem1, certificate_release_mode: "IMMEDIATE" }),
+    });
+    assert.equal(updModeRes.status, 200);
 
     // Register 2 participants
     const r1 = await (await fetch(`${ctx.baseUrl}/api/registrations`, {

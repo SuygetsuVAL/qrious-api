@@ -13,10 +13,10 @@ const VALID_PNG_DATA_URL =
 const FAKE_PNG_DATA_URL =
   "data:image/png;base64," + Buffer.from("NOT_A_REAL_PNG_FILE_PAYLOAD_TEST_1234567890").toString("base64");
 
-async function startTestServer() {
+async function startTestServer(options = {}) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "qrious-mob-"));
   const dbPath = path.join(tmpDir, "qrious.db");
-  const { server, db } = createApp({ dbPath });
+  const { server, db } = createApp({ dbPath, ...options });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -192,6 +192,41 @@ test("MOB-04: Endpoint admin tetap menolak permintaan tanpa token (401) dan teta
       body: JSON.stringify({ title: "Unauthorized" }),
     });
     assert.equal(unauth.status, 401);
+  } finally {
+    await close();
+  }
+});
+
+test("MOB-05: Static X-API-Key menjaga endpoint /api/* dari akses luar tanpa kunci", async () => {
+  const { baseUrl, close } = await startTestServer({ apiKey: "qrious_api_test_key_123" });
+  try {
+    // 1. /api/health tetap terbuka untuk monitoring
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    assert.equal(healthRes.status, 200);
+    const healthBody = await healthRes.json();
+    assert.equal(healthBody.api_key_required, true);
+
+    // 2. Tanpa API Key -> ditolak 401
+    const noKeyRes = await fetch(`${baseUrl}/api/seminars`);
+    assert.equal(noKeyRes.status, 401);
+    const noKeyBody = await noKeyRes.json();
+    assert.equal(noKeyBody.code, "INVALID_API_KEY");
+
+    // 3. API Key salah -> ditolak 401
+    const badKeyRes = await fetch(`${baseUrl}/api/seminars`, {
+      headers: { "X-API-Key": "salah_key" },
+    });
+    assert.equal(badKeyRes.status, 401);
+
+    // 4. API Key benar via header -> 200 OK
+    const okHeaderRes = await fetch(`${baseUrl}/api/seminars`, {
+      headers: { "X-API-Key": "qrious_api_test_key_123" },
+    });
+    assert.equal(okHeaderRes.status, 200);
+
+    // 5. API Key benar via query ?api_key= -> 200 OK
+    const okQueryRes = await fetch(`${baseUrl}/api/seminars?api_key=qrious_api_test_key_123`);
+    assert.equal(okQueryRes.status, 200);
   } finally {
     await close();
   }

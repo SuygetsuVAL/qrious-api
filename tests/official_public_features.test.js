@@ -107,7 +107,14 @@ test("OFF-01: Verifikasi keaslian e-sertifikat publik (/verify/:code & /api/cert
   assert.ok(html.includes("Verifikasi keaslian e-sertifikat resmi"));
   assert.ok(html.includes("https://www.instagram.com/presensio.id/"));
 
-  // 7. Certificate SVG QR uses /verify/CERT-... URL
+  // 7. Finish seminar so Certificate Release Gate unlocks, then verify SVG QR uses /verify/CERT-... URL
+  const finishRes = await fetch(`${baseUrl}/api/admin/seminars/1/finish`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: cookie, Origin: baseUrl },
+    body: JSON.stringify({}),
+  });
+  assert.equal(finishRes.status, 200);
+
   const svgRes = await fetch(`${baseUrl}/api/certificates/${encodeURIComponent(ticketCode)}?format=svg`);
   assert.equal(svgRes.status, 200);
   const svgText = await svgRes.text();

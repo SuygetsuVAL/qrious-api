@@ -380,7 +380,13 @@ function openDetail(seminarId) {
             : `<li>Daftar melalui Form Identitas${seminar.require_otp ? " dan selesaikan verifikasi <strong>OTP Email/WhatsApp</strong>" : ""} untuk menerbitkan tiket QR.</li>`
         }
         <li>Saat tiba di ruangan, buka Scan QR (1 perangkat = 1 peserta)${seminar.require_selfie ? " beserta foto <strong>Selfie Check-In</strong>" : ""}.</li>
-        <li>E-sertifikat otomatis disiapkan dan dikirim ke WhatsApp setelah status tiket tercatat Hadir.</li>
+        <li>${
+          seminar.certificate_release_mode === "IMMEDIATE"
+            ? "E-sertifikat otomatis disiapkan dan terbuka langsung setelah status tiket tercatat Hadir."
+            : seminar.certificate_release_mode === "AFTER_FINISH_AND_SURVEY"
+              ? "Setelah panitia menutup seminar, lengkapi Kuesioner Akhir di menu <strong>Tiket Saya</strong> untuk membuka E-Sertifikat PDF."
+              : "E-sertifikat otomatis terbuka di menu <strong>Tiket Saya</strong> setelah panitia menutup seminar."
+        }</li>
       </ul>
     </div>
 
@@ -833,36 +839,89 @@ async function loadTickets(query = "") {
           ? `<div class="gps-verified-note">GPS terverifikasi (${Math.round(r.scan_distance_m)}m dari lokasi)</div>`
           : "";
       const isHadir = r.ticket_status === "HADIR";
+      const certUnlocked = r.certificate_unlocked !== undefined ? Boolean(r.certificate_unlocked) : isHadir;
+      const lockReason = r.certificate_lock_reason || null;
       const idText = r.identity_masked
         ? `${escapeHtml(r.identity_type || "NIM")} ${escapeHtml(r.identity_masked)}`
         : "Tanpa Nomor ID";
       const waText = r.whatsapp_masked || r.whatsapp || "-";
+      const qPrompt = r.questionnaire_prompt || "Apa materi atau insight paling berkesan dari seminar ini?";
+      const safeCode = escapeHtml(r.ticket_code);
+
+      let certSectionHtml = "";
+      if (certUnlocked) {
+        certSectionHtml = `
+          <div class="inline-actions" style="margin-top:var(--space-xs);display:flex;gap:var(--space-xs);flex-wrap:wrap;">
+            <a href="/api/certificates/${encodeURIComponent(r.ticket_code)}" target="_blank" rel="noopener" class="btn btn-stock btn-compact">Lihat E-Sertifikat</a>
+            <a href="/api/certificates/${encodeURIComponent(r.ticket_code)}?format=pdf" download class="btn btn-primary btn-compact">Unduh PDF</a>
+            <a href="/verify/CERT-${encodeURIComponent(r.ticket_code)}" class="btn btn-stock btn-compact">Halaman Verifikasi</a>
+          </div>`;
+      } else if (isHadir && lockReason === "SEMINAR_NOT_FINISHED") {
+        certSectionHtml = `
+          <div class="cert-gate-banner" role="status">
+            <div class="cert-gate-banner-title">E-Sertifikat Terkunci Sementara</div>
+            <p>Kehadiran sah tercatat. E-Sertifikat otomatis terbuka setelah panitia menutup seminar.</p>
+          </div>`;
+      }
+
+      const questionnaireCardHtml =
+        isHadir && !certUnlocked && lockReason === "QUESTIONNAIRE_REQUIRED"
+          ? `
+          <div class="cert-questionnaire-card">
+            <div class="cert-questionnaire-head">
+              <div>
+                <h3 class="cert-questionnaire-title">Isi Kuesioner Akhir Seminar</h3>
+                <p class="cert-questionnaire-sub">Seminar telah selesai. Lengkapi penilaian singkat di bawah ini untuk langsung membuka E-Sertifikat Anda.</p>
+              </div>
+              <span class="status-tag">Wajib untuk Sertifikat</span>
+            </div>
+            <form class="cert-questionnaire-form" data-questionnaire-form="1" data-seminar-id="${Number(r.seminar_id)}" data-ticket-code="${safeCode}" novalidate>
+              <div class="field-group">
+                <label class="field-label">Penilaian Seminar (1–5 Bintang) <span class="req" aria-hidden="true">*</span></label>
+                <input type="hidden" name="rating" value="5" />
+                <div class="star-rating-group" role="group" aria-label="Pilih penilaian 1 sampai 5 bintang">
+                  ${[1, 2, 3, 4, 5]
+                    .map(
+                      (n) =>
+                        `<button type="button" class="star-btn is-active" data-star-value="${n}" aria-label="${n} bintang" aria-pressed="true">★</button>`
+                    )
+                    .join("")}
+                  <span class="star-rating-label mono">5 / 5 bintang</span>
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="q-ans-${safeCode}" class="field-label">${escapeHtml(qPrompt)} <span class="req" aria-hidden="true">*</span></label>
+                <textarea id="q-ans-${safeCode}" name="question_answer" class="field-input" rows="2" placeholder="Tuliskan jawaban atau refleksi singkat Anda…" required minlength="3" maxlength="500"></textarea>
+              </div>
+              <div class="field-group">
+                <label for="q-fb-${safeCode}" class="field-label">Saran / Masukan Tambahan (Opsional)</label>
+                <input id="q-fb-${safeCode}" name="feedback" type="text" class="field-input" placeholder="Masukan untuk panitia atau topik berikutnya…" maxlength="400" />
+              </div>
+              <div class="alert cert-q-alert" hidden role="status" aria-live="polite"></div>
+              <button type="submit" class="btn btn-primary btn-block">Kirim Kuesioner &amp; Buka Sertifikat</button>
+            </form>
+          </div>`
+          : "";
+
       return `
       <article class="sheet">
         <div class="sheet-top">
-          <span class="mono" style="font-weight:600;">${escapeHtml(r.ticket_code)}</span>
+          <span class="mono" style="font-weight:600;">${safeCode}</span>
           <span class="status-tag ${isHadir ? "is-paid" : ""}">${escapeHtml(r.ticket_status)}</span>
         </div>
         <h2 class="seminar-title" style="margin-top:var(--space-sm);">${escapeHtml(r.seminar_title)}</h2>
         <div class="ticket-copy-row">
-          <img class="ticket-mini-qr" src="/api/qr?text=${encodeURIComponent(r.ticket_code)}" alt="Salinan QR ${escapeHtml(r.ticket_code)}" width="88" height="88" />
+          <img class="ticket-mini-qr" src="/api/qr?text=${encodeURIComponent(r.ticket_code)}" alt="Salinan QR ${safeCode}" width="88" height="88" />
           <div class="ticket-copy-meta">
             <div><strong>${escapeHtml(r.full_name)}</strong></div>
             <div class="mono" style="font-size:var(--text-xs); color:var(--color-muted);">${idText}</div>
             <div class="mono" style="font-size:var(--text-xs); color:var(--color-muted);">WA ${escapeHtml(waText)}${r.contact_verified ? " · OTP ✓" : ""}</div>
             <div class="hash-chip">Hash: ${escapeHtml(r.ticket_hash || "-")}</div>
             ${distInfo}
-            ${
-              isHadir
-                ? `<div class="inline-actions" style="margin-top:var(--space-xs);display:flex;gap:var(--space-xs);flex-wrap:wrap;">
-                     <a href="/api/certificates/${encodeURIComponent(r.ticket_code)}" target="_blank" rel="noopener" class="btn btn-stock btn-compact">Lihat E-Sertifikat</a>
-                     <a href="/api/certificates/${encodeURIComponent(r.ticket_code)}?format=pdf" download class="btn btn-primary btn-compact">Unduh PDF</a>
-                     <a href="/verify/CERT-${encodeURIComponent(r.ticket_code)}" class="btn btn-stock btn-compact">Halaman Verifikasi</a>
-                   </div>`
-                : ""
-            }
+            ${certSectionHtml}
           </div>
         </div>
+        ${questionnaireCardHtml}
       </article>
     `;
     })
@@ -878,6 +937,93 @@ document.getElementById("search-input").addEventListener("input", (e) => {
 document.getElementById("ticket-list")?.addEventListener("click", (e) => {
   if (e.target.closest("[data-go-beranda]")) {
     showView("beranda");
+    return;
+  }
+  const starBtn = e.target.closest("[data-star-value]");
+  if (starBtn) {
+    const val = Number(starBtn.dataset.starValue) || 5;
+    const group = starBtn.closest(".star-rating-group");
+    const form = starBtn.closest("form");
+    if (group) {
+      group.querySelectorAll("[data-star-value]").forEach((btn) => {
+        const n = Number(btn.dataset.starValue);
+        const active = n <= val;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      const lbl = group.querySelector(".star-rating-label");
+      if (lbl) lbl.textContent = `${val} / 5 bintang`;
+    }
+    const ratingInp = form?.querySelector('input[name="rating"]');
+    if (ratingInp) ratingInp.value = String(val);
+  }
+});
+
+document.getElementById("ticket-list")?.addEventListener("submit", async (e) => {
+  const form = e.target.closest("[data-questionnaire-form]");
+  if (!form) return;
+  e.preventDefault();
+
+  const seminarId = Number(form.dataset.seminarId);
+  const ticketCode = form.dataset.ticketCode || "";
+  const rating = Number(form.querySelector('input[name="rating"]')?.value || 5);
+  const questionAnswer = form.querySelector('textarea[name="question_answer"]')?.value.trim() || "";
+  const feedback = form.querySelector('input[name="feedback"]')?.value.trim() || "";
+  const alertEl = form.querySelector(".cert-q-alert");
+  const submitBtn = form.querySelector('button[type="submit"]');
+
+  if (alertEl) alertEl.hidden = true;
+  if (questionAnswer.length < 3) {
+    if (alertEl) {
+      alertEl.className = "alert alert-error cert-q-alert";
+      alertEl.textContent = "Mohon isi jawaban kuesioner minimal 3 karakter sebelum membuka sertifikat.";
+      alertEl.hidden = false;
+    }
+    form.querySelector('textarea[name="question_answer"]')?.focus();
+    return;
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Mengirim Kuesioner…";
+  }
+
+  try {
+    const res = await fetch(`/api/seminars/${seminarId}/questionnaire`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ticket_code: ticketCode,
+        rating,
+        question_answer: questionAnswer,
+        feedback,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if (alertEl) {
+        alertEl.className = "alert alert-error cert-q-alert";
+        alertEl.textContent = data.error || "Gagal mengirim kuesioner. Silakan coba lagi.";
+        alertEl.hidden = false;
+      }
+      playFeedbackTone("error", state.soundEnabled);
+      return;
+    }
+
+    playFeedbackTone("success", state.soundEnabled);
+    await loadTickets(document.getElementById("ticket-query")?.value.trim() || "");
+  } catch {
+    if (alertEl) {
+      alertEl.className = "alert alert-error cert-q-alert";
+      alertEl.textContent = "Gagal terhubung ke server. Periksa koneksi Anda.";
+      alertEl.hidden = false;
+    }
+    playFeedbackTone("error", state.soundEnabled);
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Kirim Kuesioner & Buka Sertifikat";
+    }
   }
 });
 
@@ -1253,6 +1399,29 @@ function showScanSuccessModal(reg, distanceM, elapsedMs) {
   const body = document.getElementById("scan-modal-body");
   const distText = distanceM !== undefined && distanceM !== null ? `${distanceM}m (Dalam Area)` : "Terverifikasi";
   const speedText = elapsedMs ? `${elapsedMs} ms` : "< 2 detik";
+  const certUnlocked = reg.certificate_unlocked !== undefined ? Boolean(reg.certificate_unlocked) : true;
+  const certWellHtml = certUnlocked
+    ? `
+    <div class="cert-well">
+      <h3>E-Sertifikat Instan Terkirim</h3>
+      <p>E-Sertifikat PDF otomatis dipicu ke WhatsApp <strong class="mono">${escapeHtml(reg.whatsapp)}</strong> dan dapat langsung Anda unduh di bawah ini.</p>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+        <a href="/api/certificates/${encodeURIComponent(reg.ticket_code)}" target="_blank" rel="noopener" class="btn btn-stock">Lihat E-Sertifikat</a>
+        <a href="/api/certificates/${encodeURIComponent(reg.ticket_code)}?format=pdf" download class="btn btn-primary">Unduh PDF (.pdf)</a>
+      </div>
+    </div>`
+    : reg.certificate_lock_reason === "QUESTIONNAIRE_REQUIRED"
+      ? `
+    <div class="cert-gate-banner" role="status">
+      <div class="cert-gate-banner-title">Seminar Selesai · Isi Kuesioner Akhir</div>
+      <p>Buka menu <strong>Tiket Saya</strong> untuk mengisi Kuesioner Akhir Seminar dan langsung membuka E-Sertifikat PDF Anda.</p>
+    </div>`
+      : `
+    <div class="cert-gate-banner" role="status">
+      <div class="cert-gate-banner-title">E-Sertifikat Menunggu Seminar Selesai</div>
+      <p>Kehadiran sah tercatat. E-Sertifikat otomatis terbuka setelah panitia menutup seminar.</p>
+    </div>`;
+
   body.innerHTML = `
     <div class="confirm-head">
       <div>
@@ -1271,21 +1440,24 @@ function showScanSuccessModal(reg, distanceM, elapsedMs) {
         <dt>Status</dt><dd><span class="status-tag is-paid">${escapeHtml(reg.ticket_status)}</span></dd>
       </dl>
     </div>
-    <div class="cert-well">
-      <h3>E-Sertifikat Instan Terkirim</h3>
-      <p>E-Sertifikat PDF otomatis dipicu ke WhatsApp <strong class="mono">${escapeHtml(reg.whatsapp)}</strong> dan dapat langsung Anda unduh di bawah ini.</p>
-      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-        <a href="/api/certificates/${encodeURIComponent(reg.ticket_code)}" target="_blank" rel="noopener" class="btn btn-stock">Lihat E-Sertifikat</a>
-        <a href="/api/certificates/${encodeURIComponent(reg.ticket_code)}?format=pdf" download class="btn btn-primary">Unduh PDF (.pdf)</a>
-      </div>
-    </div>
+    ${certWellHtml}
     <div class="decision-actions">
+      ${
+        !certUnlocked
+          ? `<button type="button" class="btn btn-stock btn-block" id="btn-scan-modal-tickets">Buka Tiket Saya</button>`
+          : ""
+      }
       <button type="button" class="btn btn-primary btn-block" id="btn-close-scan-modal">
         Selesai &amp; Kembali
       </button>
     </div>
   `;
   openAnimatedModal(modal, { focusSelector: "#btn-close-scan-modal" });
+  document.getElementById("btn-scan-modal-tickets")?.addEventListener("click", async () => {
+    closeAnimatedModal(modal);
+    await loadTickets(reg.ticket_code);
+    showView("notifikasi");
+  });
   document.getElementById("btn-close-scan-modal").addEventListener("click", () => {
     closeAnimatedModal(modal);
     showView("beranda", "back");

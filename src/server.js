@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import QRCode from "qrcode";
 import { allocateUniqueSeminarSlug, createDatabase } from "./db.js";
 import {
+  DEFAULT_QUESTIONNAIRE_PROMPT,
   normalizeWhatsappKey,
   validateExpenseInput,
   validateOrgRegistrationInput,
@@ -266,35 +267,37 @@ function queryFilteredParticipants(db, seminarId, rawQ = "", rawStatus = "ALL", 
   const statusNorm = String(rawStatus || "ALL").trim().toUpperCase();
   const dir = orderDir === "ASC" ? "ASC" : "DESC";
 
-  const where = ["seminar_id = ?"];
+  const where = ["r.seminar_id = ?"];
   const params = [seminarId];
 
   if (statusNorm === "HADIR") {
-    where.push("ticket_status = 'HADIR'");
+    where.push("r.ticket_status = 'HADIR'");
   } else if (statusNorm === "BELUM_HADIR" || statusNorm === "TERDAFTAR") {
-    where.push("ticket_status = 'TERDAFTAR'");
+    where.push("r.ticket_status = 'TERDAFTAR'");
   } else if (statusNorm === "BATAL") {
-    where.push("ticket_status = 'BATAL'");
+    where.push("r.ticket_status = 'BATAL'");
   }
 
   if (q) {
     const like = `%${q}%`;
     where.push(
-      "(LOWER(full_name) LIKE ? OR LOWER(nim_instansi) LIKE ? OR LOWER(organization) LIKE ? OR LOWER(email) LIKE ? OR LOWER(ticket_code) LIKE ? OR LOWER(identity_type) LIKE ?)"
+      "(LOWER(r.full_name) LIKE ? OR LOWER(r.nim_instansi) LIKE ? OR LOWER(r.organization) LIKE ? OR LOWER(r.email) LIKE ? OR LOWER(r.ticket_code) LIKE ? OR LOWER(r.identity_type) LIKE ?)"
     );
     params.push(like, like, like, like, like, like);
   }
 
   return db
     .prepare(`
-      SELECT id, ticket_code, ticket_hash, full_name, identity_type, nim_instansi, organization,
-             bio_networking, networking_opt_in, email, whatsapp, whatsapp_norm,
-             contact_verified_at, registration_source, invite_token, invite_token_used_at,
-             selfie_image, pdp_consent_at, selfie_consent_at, anonymized_at, ticket_status,
-             attended_at, scan_lat, scan_lng, scan_distance_m, device_id, created_at
-      FROM registrations
+      SELECT r.id, r.ticket_code, r.ticket_hash, r.full_name, r.identity_type, r.nim_instansi, r.organization,
+             r.bio_networking, r.networking_opt_in, r.email, r.whatsapp, r.whatsapp_norm,
+             r.contact_verified_at, r.registration_source, r.invite_token, r.invite_token_used_at,
+             r.selfie_image, r.pdp_consent_at, r.selfie_consent_at, r.anonymized_at, r.ticket_status,
+             r.attended_at, r.scan_lat, r.scan_lng, r.scan_distance_m, r.device_id, r.created_at,
+             qr.submitted_at AS questionnaire_submitted_at, qr.rating AS questionnaire_rating
+      FROM registrations r
+      LEFT JOIN questionnaire_responses qr ON qr.registration_id = r.id
       WHERE ${where.join(" AND ")}
-      ORDER BY id ${dir}
+      ORDER BY r.id ${dir}
     `)
     .all(...params);
 }
@@ -482,6 +485,21 @@ function buildAiLpjReport(db, seminar) {
   };
 }
 
+function computeCertificateGate(row) {
+  if (!row || row.ticket_status !== "HADIR") {
+    return { unlocked: false, reason: "NOT_ATTENDED" };
+  }
+  const mode = String(row.certificate_release_mode || "AFTER_FINISH").trim().toUpperCase();
+  const reqSurvey = mode === "AFTER_FINISH_AND_SURVEY" || Number(row.require_questionnaire || 0) === 1;
+  if (mode !== "IMMEDIATE" && !row.seminar_finished_at) {
+    return { unlocked: false, reason: "SEMINAR_NOT_FINISHED" };
+  }
+  if (reqSurvey && !row.questionnaire_submitted_at) {
+    return { unlocked: false, reason: "QUESTIONNAIRE_REQUIRED" };
+  }
+  return { unlocked: true, reason: null };
+}
+
 function toPublicSeminar(row) {
   if (!row) return null;
   const { qr_secret: _hidden, ...rest } = row;
@@ -489,6 +507,10 @@ function toPublicSeminar(row) {
     ...rest,
     banner_image: rest.banner_image || "",
     brochure_image: rest.brochure_image || "",
+    certificate_release_mode: rest.certificate_release_mode || "AFTER_FINISH",
+    require_questionnaire: Number(rest.require_questionnaire || 0),
+    questionnaire_prompt: rest.questionnaire_prompt || DEFAULT_QUESTIONNAIRE_PROMPT,
+    finished_at: rest.finished_at || null,
     remaining_quota: Math.max(0, row.quota - row.registered_count),
     public_url: rest.slug ? `/e/${rest.slug}` : `/events`,
     org_portal_url: rest.org_slug ? `/org/${rest.org_slug}` : `/events`,
@@ -517,6 +539,9 @@ function maskIdentity(val) {
 
 function toPublicRegistration(row, { maskSensitive = true } = {}) {
   if (!row) return null;
+  const gate = computeCertificateGate(row);
+  const certMode = String(row.certificate_release_mode || "AFTER_FINISH").trim().toUpperCase();
+  const reqSurvey = certMode === "AFTER_FINISH_AND_SURVEY" || Number(row.require_questionnaire || 0) === 1;
   const base = {
     id: row.id,
     ticket_code: row.ticket_code,
@@ -529,6 +554,13 @@ function toPublicRegistration(row, { maskSensitive = true } = {}) {
     seminar_location: row.seminar_location,
     seminar_speaker: row.seminar_speaker,
     seminar_organizer: row.seminar_organizer,
+    seminar_finished_at: row.seminar_finished_at || null,
+    certificate_release_mode: certMode,
+    require_questionnaire: reqSurvey,
+    questionnaire_prompt: row.questionnaire_prompt || DEFAULT_QUESTIONNAIRE_PROMPT,
+    questionnaire_submitted: Boolean(row.questionnaire_submitted_at),
+    certificate_unlocked: gate.unlocked,
+    certificate_lock_reason: gate.reason,
     full_name: row.full_name,
     identity_type: row.identity_type,
     organization: row.organization || "",
@@ -588,6 +620,7 @@ export function createApp(options = {}) {
     options.demoMode !== undefined
       ? Boolean(options.demoMode)
       : process.env.DEMO_MODE === "1" || String(process.env.DEMO_MODE || "").toLowerCase() === "true";
+  const staticApiKey = String(options.apiKey ?? process.env.API_KEY ?? "").trim();
   const nowFn = options.nowFn || (() => Date.now());
   const db = createDatabase(dbPath);
   const loginAttempts = new Map();
@@ -1064,9 +1097,15 @@ export function createApp(options = {}) {
       s.registration_mode AS seminar_registration_mode,
       s.identity_policy AS seminar_identity_policy,
       s.require_selfie AS seminar_require_selfie,
-      s.require_otp AS seminar_require_otp
+      s.require_otp AS seminar_require_otp,
+      s.finished_at AS seminar_finished_at,
+      s.certificate_release_mode AS certificate_release_mode,
+      s.require_questionnaire AS require_questionnaire,
+      s.questionnaire_prompt AS questionnaire_prompt,
+      qr.submitted_at AS questionnaire_submitted_at
     FROM registrations r
     JOIN seminars s ON s.id = r.seminar_id
+    LEFT JOIN questionnaire_responses qr ON qr.registration_id = r.id
     WHERE r.id = ?
   `);
 
@@ -1083,6 +1122,24 @@ export function createApp(options = {}) {
     }
 
     try {
+      // --- STATIC API KEY GUARD (when API_KEY is configured) ---
+      if (
+        staticApiKey &&
+        pathname.startsWith("/api/") &&
+        pathname !== "/api/health" &&
+        pathname !== "/api/qr" &&
+        !pathname.startsWith("/api/certificates/")
+      ) {
+        const isSameOriginUi = String(req.headers["sec-fetch-site"] || "").toLowerCase() === "same-origin";
+        const providedKey = String(req.headers["x-api-key"] || reqUrl.searchParams.get("api_key") || "").trim();
+        if (!isSameOriginUi && (!providedKey || !safeEqual(providedKey, staticApiKey))) {
+          return sendJson(res, 401, {
+            error: "API Key tidak valid atau tidak disertakan. Kirim header X-API-Key atau parameter ?api_key=.",
+            code: "INVALID_API_KEY",
+          });
+        }
+      }
+
       // --- PUBLIC HEALTH, PLANS, ORG REGISTRATION & QR GENERATOR ---
       if (pathname === "/api/health" && req.method === "GET") {
         return sendJson(res, 200, {
@@ -1091,6 +1148,7 @@ export function createApp(options = {}) {
           qr_rotation_seconds: 10,
           geofencing: true,
           multi_tenant: true,
+          api_key_required: Boolean(staticApiKey),
           demo_mode: demoMode,
           timestamp: new Date(nowFn()).toISOString(),
         });
@@ -1403,11 +1461,15 @@ export function createApp(options = {}) {
             SELECT r.*, s.org_id AS seminar_org_id, s.code AS seminar_code, s.title AS seminar_title, s.category AS seminar_category,
                    s.event_date AS seminar_date, s.location AS seminar_location,
                    s.speaker AS seminar_speaker, s.organizer AS seminar_organizer,
+                   s.finished_at AS seminar_finished_at, s.certificate_release_mode AS certificate_release_mode,
+                   s.require_questionnaire AS require_questionnaire, s.questionnaire_prompt AS questionnaire_prompt,
+                   qr.submitted_at AS questionnaire_submitted_at,
                    o.name AS org_name, o.plan AS org_plan,
                    o.cert_logo_data AS org_cert_logo, o.cert_signature_data AS org_cert_sig,
                    o.cert_signer_name AS org_cert_signer_name, o.cert_signer_title AS org_cert_signer_title
             FROM registrations r
             JOIN seminars s ON s.id = r.seminar_id
+            LEFT JOIN questionnaire_responses qr ON qr.registration_id = r.id
             LEFT JOIN organizations o ON o.id = s.org_id
             WHERE UPPER(r.ticket_code) = ? OR UPPER(r.ticket_hash) = ?
           `)
@@ -1415,11 +1477,26 @@ export function createApp(options = {}) {
         if (!row) {
           return sendJson(res, 404, { code: "TICKET_NOT_FOUND", error: "Tiket peserta tidak ditemukan." });
         }
-        if (row.ticket_status !== "HADIR") {
-          return sendJson(res, 403, {
-            code: "CERT_NOT_READY",
-            error: "E-Sertifikat baru dapat diakses setelah peserta berhasil check-in (status HADIR).",
-          });
+        const gate = computeCertificateGate(row);
+        if (!gate.unlocked) {
+          if (gate.reason === "NOT_ATTENDED") {
+            return sendJson(res, 403, {
+              code: "CERT_NOT_READY",
+              error: "E-Sertifikat baru dapat diakses setelah peserta berhasil check-in (status HADIR).",
+            });
+          }
+          if (gate.reason === "SEMINAR_NOT_FINISHED") {
+            return sendJson(res, 403, {
+              code: "SEMINAR_NOT_FINISHED",
+              error: "Seminar masih berlangsung. E-Sertifikat baru dapat diakses setelah panitia menekan Selesaikan Seminar.",
+            });
+          }
+          if (gate.reason === "QUESTIONNAIRE_REQUIRED") {
+            return sendJson(res, 403, {
+              code: "QUESTIONNAIRE_REQUIRED",
+              error: "Silakan isi kuesioner evaluasi akhir seminar terlebih dahulu untuk membuka E-Sertifikat Anda.",
+            });
+          }
         }
 
         const format = (reqUrl.searchParams.get("format") || "svg").trim().toLowerCase();
@@ -1774,6 +1851,12 @@ export function createApp(options = {}) {
         }
 
         loginAttempts.delete(`part:${clientKey}`);
+        // Auto-link any verified/imported registrations for this email
+        db.prepare(`
+          UPDATE registrations
+          SET participant_user_id = ?
+          WHERE participant_user_id IS NULL AND LOWER(email) = LOWER(?) AND (contact_verified_at IS NOT NULL OR registration_source = 'INVITE_IMPORT')
+        `).run(user.id, user.email);
         const token = createParticipantSession(user.id);
         return sendJson(
           res,
@@ -1782,6 +1865,198 @@ export function createApp(options = {}) {
             message: `Berhasil masuk sebagai ${user.full_name}.`,
             token,
             user: toPublicParticipantUser(user),
+          },
+          { "Cache-Control": "no-store" }
+        );
+      }
+
+      if (pathname === "/api/participant/request-invite-otp" && req.method === "POST") {
+        if (enforceRateLimit(res, req, otpReqLimiter, "Terlalu banyak permintaan OTP undangan. Coba beberapa menit lagi.")) {
+          return;
+        }
+        const body = await readJsonBody(req);
+        const email = String(body?.email || "").trim().toLowerCase();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+          return sendJson(res, 400, { error: "Masukkan alamat email undangan yang valid." });
+        }
+        const invited = db
+          .prepare(`
+            SELECT r.*, s.title AS seminar_title, s.org_id AS seminar_org_id
+            FROM registrations r
+            JOIN seminars s ON s.id = r.seminar_id
+            WHERE LOWER(r.email) = LOWER(?)
+              AND (r.registration_source = 'INVITE_IMPORT' OR s.registration_mode = 'INVITE_ONLY')
+            ORDER BY r.id DESC
+            LIMIT 1
+          `)
+          .get(email);
+        if (!invited) {
+          return sendJson(res, 404, {
+            code: "INVITE_NOT_FOUND",
+            error: "Email tersebut tidak terdaftar pada daftar undangan CSV/Excel panitia.",
+          });
+        }
+        const inviteOrg = db.prepare("SELECT plan FROM organizations WHERE id = ?").get(invited.seminar_org_id || 1);
+        const { challenge } = await createOtpChallenge(
+          db,
+          {
+            seminar_id: invited.seminar_id,
+            seminar_title: invited.seminar_title,
+            purpose: "INVITE_ACCESS",
+            channel: "EMAIL",
+            email: invited.email,
+            whatsapp: invited.whatsapp,
+            recipient_name: invited.full_name,
+            ticket_code: invited.ticket_code,
+          },
+          nowFn(),
+          { demoMode, allowLiveSmtp: isPremiumPlan(inviteOrg?.plan || "PREMIUM") }
+        );
+        const payload = {
+          message: `Kode OTP 6 digit untuk undangan "${invited.seminar_title}" telah dikirim ke ${invited.email}.`,
+          seminar_title: invited.seminar_title,
+          delivery_status: challenge.delivery_status,
+        };
+        if (demoMode) {
+          payload.demo_otp = challenge.otp_code;
+        }
+        return sendJson(res, 200, payload, { "Cache-Control": "no-store" });
+      }
+
+      if (pathname === "/api/participant/activate-invite" && req.method === "POST") {
+        if (enforceRateLimit(res, req, otpVerifyLimiter, "Terlalu banyak percobaan aktivasi OTP. Coba beberapa menit lagi.")) {
+          return;
+        }
+        const body = await readJsonBody(req);
+        const email = String(body?.email || "").trim().toLowerCase();
+        const otpCode = String(body?.otp_code || "").replace(/\D/g, "");
+        const password = String(body?.password || "");
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+          return sendJson(res, 400, { error: "Format email undangan tidak valid." });
+        }
+        if (otpCode.length !== 6) {
+          return sendJson(res, 400, { error: "Masukkan 6 digit kode OTP undangan." });
+        }
+        if (password.length < 6) {
+          return sendJson(res, 400, { error: "Kata sandi baru minimal 6 karakter." });
+        }
+
+        const challenge = db
+          .prepare(`
+            SELECT * FROM otp_challenges
+            WHERE purpose = 'INVITE_ACCESS'
+              AND LOWER(recipient_email) = LOWER(?)
+              AND consumed_at IS NULL
+            ORDER BY id DESC
+            LIMIT 1
+          `)
+          .get(email);
+
+        if (!challenge) {
+          return sendJson(res, 404, {
+            code: "OTP_NOT_FOUND",
+            error: "Kode OTP undangan tidak ditemukan untuk email ini. Tekan Kirim Ulang OTP terlebih dahulu.",
+          });
+        }
+        if (Number(challenge.attempts || 0) >= 5) {
+          return sendJson(res, 429, {
+            code: "OTP_MAX_ATTEMPTS",
+            error: "Percobaan OTP melebihi batas. Minta kode OTP baru.",
+          });
+        }
+        const expMs = Date.parse(challenge.expires_at);
+        if (Number.isFinite(expMs) && nowFn() > expMs) {
+          return sendJson(res, 410, {
+            code: "OTP_EXPIRED",
+            error: "Kode OTP sudah kedaluwarsa. Minta kode OTP baru.",
+          });
+        }
+        if (!safeEqual(otpCode, String(challenge.otp_code || ""))) {
+          db.prepare("UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ?").run(challenge.id);
+          return sendJson(res, 400, {
+            code: "OTP_INVALID",
+            error: "Kode OTP salah. Periksa kembali 6 digit kode OTP undangan Anda.",
+          });
+        }
+
+        const invitedReg = db
+          .prepare(`
+            SELECT * FROM registrations
+            WHERE LOWER(email) = LOWER(?)
+            ORDER BY id DESC
+            LIMIT 1
+          `)
+          .get(email);
+        if (!invitedReg) {
+          return sendJson(res, 404, {
+            code: "INVITE_NOT_FOUND",
+            error: "Data pendaftaran undangan untuk email ini tidak ditemukan.",
+          });
+        }
+
+        const passHash = hashAdminPassword(password);
+        const nowIso = new Date(nowFn()).toISOString();
+        let userId = null;
+
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          db.prepare("UPDATE otp_challenges SET verified_at = COALESCE(verified_at, ?), consumed_at = ? WHERE id = ?").run(
+            nowIso,
+            nowIso,
+            challenge.id
+          );
+          const existingUser = db.prepare("SELECT * FROM participant_users WHERE LOWER(email) = LOWER(?)").get(email);
+          if (existingUser) {
+            db.prepare("UPDATE participant_users SET password_hash = ? WHERE id = ?").run(passHash, existingUser.id);
+            userId = existingUser.id;
+          } else {
+            const ins = db
+              .prepare(`
+                INSERT INTO participant_users (
+                  full_name, email, whatsapp, whatsapp_norm, identity_type, nim_instansi, organization, password_hash
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+              `)
+              .run(
+                invitedReg.full_name || "Peserta Undangan",
+                email,
+                invitedReg.whatsapp || "",
+                invitedReg.whatsapp_norm || "",
+                invitedReg.identity_type || "NIM",
+                invitedReg.nim_instansi || "",
+                invitedReg.organization || "",
+                passHash
+              );
+            userId = Number(ins.lastInsertRowid);
+          }
+
+          db.prepare(`
+            UPDATE registrations
+            SET participant_user_id = ?, contact_verified_at = COALESCE(contact_verified_at, ?)
+            WHERE LOWER(email) = LOWER(?)
+          `).run(userId, nowIso, email);
+
+          db.exec("COMMIT");
+        } catch (err) {
+          db.exec("ROLLBACK");
+          throw err;
+        }
+
+        const activatedUser = db.prepare("SELECT * FROM participant_users WHERE id = ?").get(userId);
+        const linkedCountRow = db
+          .prepare("SELECT COUNT(*) AS cnt FROM registrations WHERE participant_user_id = ?")
+          .get(userId);
+        const token = createParticipantSession(userId);
+
+        return sendJson(
+          res,
+          200,
+          {
+            message: `Aktivasi berhasil! Selamat datang, ${activatedUser.full_name}. ${linkedCountRow?.cnt || 0} tiket undangan terhubung.`,
+            token,
+            user: toPublicParticipantUser(activatedUser),
+            linked_tickets_count: Number(linkedCountRow?.cnt || 0),
           },
           { "Cache-Control": "no-store" }
         );
@@ -1828,15 +2103,55 @@ export function createApp(options = {}) {
           return sendJson(res, 200, { message: "Profil akun berhasil diperbarui.", user: toPublicParticipantUser(updated) }, { "Cache-Control": "no-store" });
         }
 
+        if (pathname === "/api/participant/me" && req.method === "DELETE") {
+          db.exec("BEGIN TRANSACTION;");
+          try {
+            db.prepare("DELETE FROM participant_notes WHERE user_id = ?").run(partSess.userId);
+            db.prepare("DELETE FROM participant_sessions WHERE user_id = ?").run(partSess.userId);
+            db.prepare(`
+              UPDATE registrations
+              SET participant_user_id = NULL,
+                  full_name = 'Peserta Dihapus',
+                  email = 'deleted-' || id || '@anonymized.local',
+                  whatsapp = '',
+                  whatsapp_norm = '',
+                  nim_instansi = '',
+                  bio_networking = '',
+                  selfie_image = NULL,
+                  anonymized_at = datetime('now')
+              WHERE participant_user_id = ?
+            `).run(partSess.userId);
+            db.prepare("DELETE FROM participant_users WHERE id = ?").run(partSess.userId);
+            db.exec("COMMIT;");
+          } catch (err) {
+            try {
+              db.exec("ROLLBACK;");
+            } catch {
+              // ignore rollback failure
+            }
+            throw err;
+          }
+          return sendJson(
+            res,
+            200,
+            { message: "Akun peserta dan data pribadi berhasil dihapus permanen." },
+            { "Cache-Control": "no-store" }
+          );
+        }
+
         // READ Participant's own tickets
         if (pathname === "/api/participant/tickets" && req.method === "GET") {
           const rows = db
             .prepare(`
               SELECT r.*, s.code AS seminar_code, s.title AS seminar_title, s.category AS seminar_category,
                      s.event_date AS seminar_date, s.location AS seminar_location,
-                     s.speaker AS seminar_speaker, s.organizer AS seminar_organizer
+                     s.speaker AS seminar_speaker, s.organizer AS seminar_organizer,
+                     s.finished_at AS seminar_finished_at, s.certificate_release_mode AS certificate_release_mode,
+                     s.require_questionnaire AS require_questionnaire, s.questionnaire_prompt AS questionnaire_prompt,
+                     qr.submitted_at AS questionnaire_submitted_at
               FROM registrations r
               JOIN seminars s ON s.id = r.seminar_id
+              LEFT JOIN questionnaire_responses qr ON qr.registration_id = r.id
               WHERE r.participant_user_id = ? OR LOWER(r.email) = LOWER(?)
               ORDER BY r.id DESC
             `)
@@ -2089,7 +2404,18 @@ export function createApp(options = {}) {
         const q = (reqUrl.searchParams.get("q") || "").trim().toLowerCase();
         const statusFilter = (reqUrl.searchParams.get("status") || "").trim().toUpperCase();
         const like = `%${q}%`;
-        let rows = listSeminarsStmt.all(q, like, like, like, like).map(toPublicSeminar);
+        const pSess = getParticipantSession(req);
+        const invitedSeminarIds = new Set();
+        if (pSess) {
+          const myRegs = db
+            .prepare("SELECT DISTINCT seminar_id FROM registrations WHERE participant_user_id = ? OR LOWER(email) = LOWER(?)")
+            .all(pSess.userId, pSess.user.email);
+          for (const r of myRegs) invitedSeminarIds.add(Number(r.seminar_id));
+        }
+        let rows = listSeminarsStmt
+          .all(q, like, like, like, like)
+          .map(toPublicSeminar)
+          .filter((s) => s.registration_mode !== "INVITE_ONLY" || invitedSeminarIds.has(Number(s.id)));
         if (statusFilter && ["OPEN", "SCHEDULED", "CLOSED"].includes(statusFilter)) {
           rows = rows.filter((s) => String(s.status || "").toUpperCase() === statusFilter);
         }
@@ -2100,7 +2426,18 @@ export function createApp(options = {}) {
       if (pathname === "/api/brochures" && req.method === "GET") {
         const q = (reqUrl.searchParams.get("q") || "").trim().toLowerCase();
         const like = `%${q}%`;
-        const allRows = listSeminarsStmt.all(q, like, like, like, like).map(toPublicSeminar);
+        const pSess = getParticipantSession(req);
+        const invitedSeminarIds = new Set();
+        if (pSess) {
+          const myRegs = db
+            .prepare("SELECT DISTINCT seminar_id FROM registrations WHERE participant_user_id = ? OR LOWER(email) = LOWER(?)")
+            .all(pSess.userId, pSess.user.email);
+          for (const r of myRegs) invitedSeminarIds.add(Number(r.seminar_id));
+        }
+        const allRows = listSeminarsStmt
+          .all(q, like, like, like, like)
+          .map(toPublicSeminar)
+          .filter((s) => s.registration_mode !== "INVITE_ONLY" || invitedSeminarIds.has(Number(s.id)));
         const brochures = allRows
           .filter((s) => s.status === "SCHEDULED" || Boolean(s.brochure_image))
           .sort((a, b) => {
@@ -2118,6 +2455,151 @@ export function createApp(options = {}) {
           return sendJson(res, 404, { error: "Acara seminar tidak ditemukan." });
         }
         return sendJson(res, 200, { seminar: toPublicSeminar(seminar) });
+      }
+
+      // --- END-OF-SEMINAR QUESTIONNAIRE (CERTIFICATE RELEASE GATE) ---
+      const questionnaireMatch = pathname.match(/^\/api\/seminars\/(\d+)\/questionnaire$/);
+      if (questionnaireMatch && req.method === "GET") {
+        const semId = Number(questionnaireMatch[1]);
+        const seminar = getSeminarStmt.get(semId);
+        if (!seminar) {
+          return sendJson(res, 404, { code: "SEMINAR_NOT_FOUND", error: "Acara seminar tidak ditemukan." });
+        }
+        const ticketCode = (reqUrl.searchParams.get("ticket") || reqUrl.searchParams.get("ticket_code") || "")
+          .trim()
+          .toUpperCase();
+        const existingResp = ticketCode
+          ? db
+              .prepare(`
+                SELECT id, seminar_id, registration_id, ticket_code, rating, question_answer, feedback, submitted_at
+                FROM questionnaire_responses
+                WHERE seminar_id = ? AND UPPER(ticket_code) = ?
+              `)
+              .get(semId, ticketCode)
+          : null;
+        const mode = String(seminar.certificate_release_mode || "AFTER_FINISH").trim().toUpperCase();
+        const reqSurvey = mode === "AFTER_FINISH_AND_SURVEY" || Number(seminar.require_questionnaire || 0) === 1;
+        return sendJson(
+          res,
+          200,
+          {
+            seminar_id: seminar.id,
+            seminar_title: seminar.title,
+            finished: Boolean(seminar.finished_at),
+            finished_at: seminar.finished_at || null,
+            certificate_release_mode: mode,
+            require_questionnaire: reqSurvey,
+            prompt: seminar.questionnaire_prompt || DEFAULT_QUESTIONNAIRE_PROMPT,
+            already_submitted: Boolean(existingResp),
+            response: existingResp || null,
+          },
+          { "Cache-Control": "no-store" }
+        );
+      }
+
+      if (questionnaireMatch && req.method === "POST") {
+        const semId = Number(questionnaireMatch[1]);
+        const seminar = getSeminarStmt.get(semId);
+        if (!seminar) {
+          return sendJson(res, 404, { code: "SEMINAR_NOT_FOUND", error: "Acara seminar tidak ditemukan." });
+        }
+        const body = await readJsonBody(req);
+        const ticketCode = String(body?.ticket_code || "").trim().toUpperCase();
+        const rating = Number(body?.rating);
+        const questionAnswer = String(body?.question_answer || "").trim().slice(0, 2000);
+        const feedback = String(body?.feedback || "").trim().slice(0, 2000);
+
+        if (!ticketCode) {
+          return sendJson(res, 400, { code: "MISSING_TICKET", error: "Kode tiket peserta wajib diisi." });
+        }
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+          return sendJson(res, 400, {
+            code: "INVALID_RATING",
+            error: "Rating kepuasan seminar wajib berupa angka bulat 1 sampai 5.",
+          });
+        }
+
+        const reg = db
+          .prepare("SELECT * FROM registrations WHERE seminar_id = ? AND UPPER(ticket_code) = ?")
+          .get(semId, ticketCode);
+        if (!reg) {
+          return sendJson(res, 404, {
+            code: "TICKET_NOT_FOUND",
+            error: "Tiket peserta tidak ditemukan pada seminar ini.",
+          });
+        }
+        if (reg.ticket_status !== "HADIR") {
+          return sendJson(res, 403, {
+            code: "CERT_NOT_READY",
+            error: "Kuesioner hanya dapat diisi oleh peserta yang sudah tercatat HADIR.",
+          });
+        }
+        if (!seminar.finished_at) {
+          return sendJson(res, 403, {
+            code: "SEMINAR_NOT_FINISHED",
+            error: "Seminar masih berlangsung. Kuesioner evaluasi baru dibuka setelah panitia menekan Selesaikan Seminar.",
+          });
+        }
+
+        const nowIso = new Date(nowFn()).toISOString();
+        db.prepare(`
+          INSERT INTO questionnaire_responses (seminar_id, registration_id, ticket_code, rating, question_answer, feedback, submitted_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(registration_id) DO UPDATE SET
+            rating = excluded.rating,
+            question_answer = excluded.question_answer,
+            feedback = excluded.feedback,
+            submitted_at = excluded.submitted_at
+        `).run(semId, reg.id, reg.ticket_code, rating, questionAnswer, feedback, nowIso);
+
+        const updated = getRegistrationJoinedStmt.get(reg.id);
+        const alreadySent = db
+          .prepare(
+            "SELECT id FROM whatsapp_dispatch_logs WHERE org_id = ? AND UPPER(ticket_code) = UPPER(?) AND message_type = 'E_CERTIFICATE' LIMIT 1"
+          )
+          .get(updated.seminar_org_id || 1, updated.ticket_code);
+
+        let certDispatch = null;
+        if (!alreadySent && computeCertificateGate(updated).unlocked) {
+          const proto = isRequestHttps(req, trustProxy) ? "https" : "http";
+          const baseOrigin = req.headers.host ? `${proto}://${req.headers.host}` : "";
+          const semOrg = getOrgByIdStmt.get(updated.seminar_org_id || 1);
+          try {
+            certDispatch = await dispatchCertificateWhatsApp(db, updated, {
+              baseUrl: baseOrigin,
+              org_id: updated.seminar_org_id || 1,
+              allow_live: isPremiumPlan(semOrg?.plan),
+            });
+          } catch {
+            certDispatch = null;
+          }
+        }
+
+        broadcastAdminEvent(
+          "attendance_update",
+          {
+            kind: "questionnaire_submitted",
+            seminar_id: updated.seminar_id,
+            ticket_code: updated.ticket_code,
+            rating,
+            timestamp: nowIso,
+          },
+          updated.seminar_org_id || 1
+        );
+
+        return sendJson(
+          res,
+          201,
+          {
+            message: "Terima kasih! Kuesioner tersimpan dan E-Sertifikat Anda kini terbuka.",
+            certificate_unlocked: true,
+            certificate_url: `/api/certificates/${encodeURIComponent(updated.ticket_code)}`,
+            certificate_pdf_url: `/api/certificates/${encodeURIComponent(updated.ticket_code)}?format=pdf`,
+            certificate_dispatch: certDispatch?.log || null,
+            registration: toPublicRegistration(updated, { maskSensitive: false }),
+          },
+          { "Cache-Control": "no-store" }
+        );
       }
 
       // --- US-06: MICRO-NETWORKING PROFIL SINGKAT PESERTA (PRIVACY-SAFE) ---
@@ -2181,8 +2663,13 @@ export function createApp(options = {}) {
           .prepare(`
             SELECT r.*, s.code AS seminar_code, s.title AS seminar_title, s.category AS seminar_category,
                    s.event_date AS seminar_date, s.location AS seminar_location,
-                   s.speaker AS seminar_speaker, s.organizer AS seminar_organizer
-            FROM registrations r JOIN seminars s ON s.id = r.seminar_id
+                   s.speaker AS seminar_speaker, s.organizer AS seminar_organizer,
+                   s.finished_at AS seminar_finished_at, s.certificate_release_mode AS certificate_release_mode,
+                   s.require_questionnaire AS require_questionnaire, s.questionnaire_prompt AS questionnaire_prompt,
+                   qr.submitted_at AS questionnaire_submitted_at
+            FROM registrations r
+            JOIN seminars s ON s.id = r.seminar_id
+            LEFT JOIN questionnaire_responses qr ON qr.registration_id = r.id
             WHERE UPPER(r.ticket_code) IN (${placeholders})
             ORDER BY r.id DESC
           `)
@@ -2894,20 +3381,31 @@ export function createApp(options = {}) {
         const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
         const updated = getRegistrationJoinedStmt.get(reg.id);
 
-        // US-05: Auto-trigger pengiriman E-Sertifikat via WhatsApp API pasca check-in valid
-        const proto = isRequestHttps(req, trustProxy) ? "https" : "http";
-        const baseOrigin = req.headers.host ? `${proto}://${req.headers.host}` : "";
-        const scanOrg = getOrgByIdStmt.get(updated.seminar_org_id || 1);
+        // US-05 + Certificate Release Gate: Auto-trigger E-Sertifikat via WhatsApp hanya jika gerbang sudah terbuka
+        const certGate = computeCertificateGate(updated);
         let certDispatch = null;
-        try {
-          certDispatch = await dispatchCertificateWhatsApp(db, updated, {
-            baseUrl: baseOrigin,
-            org_id: updated.seminar_org_id || 1,
-            allow_live: isPremiumPlan(scanOrg?.plan),
-          });
-        } catch {
-          certDispatch = null;
+        if (certGate.unlocked) {
+          const proto = isRequestHttps(req, trustProxy) ? "https" : "http";
+          const baseOrigin = req.headers.host ? `${proto}://${req.headers.host}` : "";
+          const scanOrg = getOrgByIdStmt.get(updated.seminar_org_id || 1);
+          try {
+            certDispatch = await dispatchCertificateWhatsApp(db, updated, {
+              baseUrl: baseOrigin,
+              org_id: updated.seminar_org_id || 1,
+              allow_live: isPremiumPlan(scanOrg?.plan),
+            });
+          } catch {
+            certDispatch = null;
+          }
         }
+
+        const certNote = certGate.unlocked
+          ? "Presensi tercatat & e-sertifikat otomatis dikirim via WhatsApp."
+          : certGate.reason === "QUESTIONNAIRE_REQUIRED"
+            ? "Presensi tercatat (HADIR). E-Sertifikat akan terbuka setelah Anda mengisi kuesioner evaluasi seminar."
+            : updated.require_questionnaire || updated.certificate_release_mode === "AFTER_FINISH_AND_SURVEY"
+              ? "Presensi tercatat (HADIR). E-Sertifikat akan terbuka setelah panitia menekan Selesaikan Seminar dan Anda mengisi kuesioner akhir."
+              : "Presensi tercatat (HADIR). E-Sertifikat akan terbuka setelah panitia menekan Selesaikan Seminar.";
 
         broadcastAdminEvent(
           "attendance_update",
@@ -2924,13 +3422,15 @@ export function createApp(options = {}) {
           updated.seminar_org_id || 1
         );
         return sendJson(res, 200, {
-          message: `Scan berhasil! Lokasi terverifikasi (${roundedDist}m dari ${reg.seminar_location})${validatedSelfie ? " & foto selfie tersimpan" : ""}. Presensi tercatat & e-sertifikat otomatis dikirim via WhatsApp.`,
+          message: `Scan berhasil! Lokasi terverifikasi (${roundedDist}m dari ${reg.seminar_location})${validatedSelfie ? " & foto selfie tersimpan" : ""}. ${certNote}`,
           distance_m: roundedDist,
           max_radius_m: reg.seminar_radius_meters,
           selfie_captured: Boolean(validatedSelfie),
           duration_ms: Math.round(durationMs * 100) / 100,
-          certificate_url: `/api/certificates/${encodeURIComponent(updated.ticket_code)}`,
-          certificate_pdf_url: `/api/certificates/${encodeURIComponent(updated.ticket_code)}?format=pdf`,
+          certificate_unlocked: certGate.unlocked,
+          certificate_lock_reason: certGate.reason,
+          certificate_url: certGate.unlocked ? `/api/certificates/${encodeURIComponent(updated.ticket_code)}` : null,
+          certificate_pdf_url: certGate.unlocked ? `/api/certificates/${encodeURIComponent(updated.ticket_code)}?format=pdf` : null,
           certificate_dispatch: certDispatch?.log || null,
           registration: toPublicRegistration(updated, { maskSensitive: false }),
         });
@@ -3952,19 +4452,30 @@ export function createApp(options = {}) {
           insertAuditStmt.run(reg.seminar_id, reg.ticket_code, "VALID_CHECKIN_PANITIA", 0, null, null, `${msg} (${durationMs}ms)`);
           const updated = getRegistrationJoinedStmt.get(reg.id);
 
-          // US-05: Auto-trigger pengiriman E-Sertifikat via WhatsApp API pasca check-in panitia
-          const proto = isRequestHttps(req, trustProxy) ? "https" : "http";
-          const baseOrigin = req.headers.host ? `${proto}://${req.headers.host}` : "";
+          // US-05 + Certificate Release Gate: Auto-trigger E-Sertifikat via WhatsApp hanya jika gerbang sudah terbuka
+          const certGate = computeCertificateGate(updated);
           let certDispatch = null;
-          try {
-            certDispatch = await dispatchCertificateWhatsApp(db, updated, {
-              baseUrl: baseOrigin,
-              org_id: sess.orgId,
-              allow_live: isPremiumPlan(currentOrg.plan),
-            });
-          } catch {
-            certDispatch = null;
+          if (certGate.unlocked) {
+            const proto = isRequestHttps(req, trustProxy) ? "https" : "http";
+            const baseOrigin = req.headers.host ? `${proto}://${req.headers.host}` : "";
+            try {
+              certDispatch = await dispatchCertificateWhatsApp(db, updated, {
+                baseUrl: baseOrigin,
+                org_id: sess.orgId,
+                allow_live: isPremiumPlan(currentOrg.plan),
+              });
+            } catch {
+              certDispatch = null;
+            }
           }
+
+          const certNote = certGate.unlocked
+            ? "E-Sertifikat otomatis dikirim ke WhatsApp."
+            : certGate.reason === "QUESTIONNAIRE_REQUIRED"
+              ? "E-Sertifikat akan terbuka setelah peserta mengisi kuesioner evaluasi seminar."
+              : updated.require_questionnaire || updated.certificate_release_mode === "AFTER_FINISH_AND_SURVEY"
+                ? "E-Sertifikat akan terbuka setelah panitia menyelesaikan seminar & peserta mengisi kuesioner akhir."
+                : "E-Sertifikat akan terbuka setelah panitia menekan Selesaikan Seminar.";
 
           broadcastAdminEvent(
             "attendance_update",
@@ -3981,12 +4492,17 @@ export function createApp(options = {}) {
           );
           return sendJson(res, 200, {
             code: "CHECKIN_OK",
-            message: `${msg} E-Sertifikat otomatis dikirim ke WhatsApp.`,
+            message: `${msg} ${certNote}`,
             duration_ms: durationMs,
-            certificate_url: `/api/certificates/${encodeURIComponent(updated.ticket_code)}`,
-            certificate_pdf_url: `/api/certificates/${encodeURIComponent(updated.ticket_code)}?format=pdf`,
+            certificate_unlocked: certGate.unlocked,
+            certificate_lock_reason: certGate.reason,
+            certificate_url: certGate.unlocked ? `/api/certificates/${encodeURIComponent(updated.ticket_code)}` : null,
+            certificate_pdf_url: certGate.unlocked ? `/api/certificates/${encodeURIComponent(updated.ticket_code)}?format=pdf` : null,
             certificate_dispatch: certDispatch?.log || null,
-            registration: updated,
+            registration: {
+              ...updated,
+              ...toPublicRegistration(updated, { maskSensitive: false }),
+            },
           });
         }
 
@@ -4244,9 +4760,10 @@ export function createApp(options = {}) {
                 org_id, code, slug, qr_secret, title, category, speaker, organizer, event_date, location,
                 latitude, longitude, radius_meters, quota, description, status,
                 registration_mode, identity_policy, require_selfie, require_otp,
+                certificate_release_mode, require_questionnaire, questionnaire_prompt,
                 banner_image, brochure_image
               )
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             `)
             .run(
               sess.orgId,
@@ -4269,6 +4786,9 @@ export function createApp(options = {}) {
               d.identity_policy,
               d.require_selfie,
               d.require_otp,
+              d.certificate_release_mode,
+              d.require_questionnaire,
+              d.questionnaire_prompt,
               d.banner_image,
               d.brochure_image
             );
@@ -4292,6 +4812,9 @@ export function createApp(options = {}) {
             identity_policy: existing.identity_policy || "REQUIRED",
             require_selfie: existing.require_selfie || 0,
             require_otp: existing.require_otp || 0,
+            certificate_release_mode: existing.certificate_release_mode || "AFTER_FINISH",
+            require_questionnaire: existing.require_questionnaire || 0,
+            questionnaire_prompt: existing.questionnaire_prompt || DEFAULT_QUESTIONNAIRE_PROMPT,
             banner_image: existing.banner_image || "",
             brochure_image: existing.brochure_image || "",
             ...body,
@@ -4331,6 +4854,7 @@ export function createApp(options = {}) {
             SET code = ?, title = ?, category = ?, speaker = ?, organizer = ?, event_date = ?, location = ?,
                 latitude = ?, longitude = ?, radius_meters = ?, quota = ?, description = ?, status = ?,
                 registration_mode = ?, identity_policy = ?, require_selfie = ?, require_otp = ?,
+                certificate_release_mode = ?, require_questionnaire = ?, questionnaire_prompt = ?,
                 banner_image = ?, brochure_image = ?
             WHERE id = ? AND org_id = ?
           `).run(
@@ -4351,6 +4875,9 @@ export function createApp(options = {}) {
             d.identity_policy,
             d.require_selfie,
             d.require_otp,
+            d.certificate_release_mode,
+            d.require_questionnaire,
+            d.questionnaire_prompt,
             d.banner_image,
             d.brochure_image,
             id,
@@ -4395,6 +4922,127 @@ export function createApp(options = {}) {
           });
         }
 
+        // --- CERTIFICATE RELEASE GATE: FINISH / REOPEN SEMINAR ---
+        const finishMatch = pathname.match(/^\/api\/admin\/seminars\/(\d+)\/finish$/);
+        if (finishMatch && req.method === "POST") {
+          const id = Number(finishMatch[1]);
+          const existing = getOrgSeminarStmt.get(id, sess.orgId);
+          if (!existing) return sendJson(res, 404, { error: "Seminar tidak ditemukan." });
+
+          const body = await readJsonBody(req);
+          if (body?.reopen === true) {
+            db.prepare("UPDATE seminars SET finished_at = NULL, status = 'OPEN' WHERE id = ? AND org_id = ?").run(
+              id,
+              sess.orgId
+            );
+            const updated = getOrgSeminarStmt.get(id, sess.orgId);
+            broadcastAdminEvent(
+              "attendance_update",
+              { kind: "seminar_reopened", seminar_id: id, timestamp: new Date(nowFn()).toISOString() },
+              sess.orgId
+            );
+            return sendJson(res, 200, {
+              message: "Seminar dibuka kembali.",
+              seminar: toPublicSeminar(updated),
+            });
+          }
+
+          const nowIso = new Date(nowFn()).toISOString();
+          db.prepare("UPDATE seminars SET finished_at = ?, status = 'CLOSED' WHERE id = ? AND org_id = ?").run(
+            nowIso,
+            id,
+            sess.orgId
+          );
+          const updated = getOrgSeminarStmt.get(id, sess.orgId);
+
+          const attendedRows = db
+            .prepare(`
+              SELECT r.*, s.org_id AS seminar_org_id, s.code AS seminar_code, s.title AS seminar_title,
+                     s.category AS seminar_category, s.event_date AS seminar_date, s.location AS seminar_location,
+                     s.speaker AS seminar_speaker, s.organizer AS seminar_organizer,
+                     s.finished_at AS seminar_finished_at, s.certificate_release_mode AS certificate_release_mode,
+                     s.require_questionnaire AS require_questionnaire, s.questionnaire_prompt AS questionnaire_prompt,
+                     qr.submitted_at AS questionnaire_submitted_at
+              FROM registrations r
+              JOIN seminars s ON s.id = r.seminar_id
+              LEFT JOIN questionnaire_responses qr ON qr.registration_id = r.id
+              WHERE r.seminar_id = ? AND r.ticket_status = 'HADIR'
+            `)
+            .all(id);
+
+          const proto = isRequestHttps(req, trustProxy) ? "https" : "http";
+          const baseOrigin = req.headers.host ? `${proto}://${req.headers.host}` : "";
+          const checkSentStmt = db.prepare(
+            "SELECT id FROM whatsapp_dispatch_logs WHERE org_id = ? AND UPPER(ticket_code) = UPPER(?) AND message_type = 'E_CERTIFICATE' LIMIT 1"
+          );
+          let dispatchedCount = 0;
+          for (const row of attendedRows) {
+            if (!computeCertificateGate(row).unlocked) continue;
+            if (checkSentStmt.get(sess.orgId, row.ticket_code)) continue;
+            try {
+              await dispatchCertificateWhatsApp(db, row, {
+                baseUrl: baseOrigin,
+                org_id: sess.orgId,
+                allow_live: isPremiumPlan(currentOrg.plan),
+              });
+              dispatchedCount += 1;
+            } catch {
+              // ignore individual dispatch failure
+            }
+          }
+
+          broadcastAdminEvent(
+            "attendance_update",
+            { kind: "seminar_finished", seminar_id: id, finished_at: nowIso, dispatched_count: dispatchedCount, timestamp: nowIso },
+            sess.orgId
+          );
+
+          return sendJson(res, 200, {
+            message: "Seminar selesai! Gerbang e-sertifikat kini terbuka untuk peserta hadir.",
+            dispatched_count: dispatchedCount,
+            seminar: toPublicSeminar(updated),
+          });
+        }
+
+        // --- ADMIN READ QUESTIONNAIRE RESPONSES ---
+        const qRespMatch = pathname.match(/^\/api\/admin\/seminars\/(\d+)\/questionnaire-responses$/);
+        if (qRespMatch && req.method === "GET") {
+          const id = Number(qRespMatch[1]);
+          const seminar = getOrgSeminarStmt.get(id, sess.orgId);
+          if (!seminar) return sendJson(res, 404, { error: "Seminar tidak ditemukan." });
+
+          const responses = db
+            .prepare(`
+              SELECT qr.id, qr.seminar_id, qr.registration_id, qr.ticket_code,
+                     r.full_name, r.organization, r.email,
+                     qr.rating, qr.question_answer, qr.feedback, qr.submitted_at
+              FROM questionnaire_responses qr
+              JOIN registrations r ON r.id = qr.registration_id
+              WHERE qr.seminar_id = ?
+              ORDER BY qr.id DESC
+            `)
+            .all(id);
+          const totalResponses = responses.length;
+          const avgRating =
+            totalResponses > 0
+              ? Math.round((responses.reduce((sum, item) => sum + Number(item.rating || 0), 0) / totalResponses) * 100) / 100
+              : 0;
+
+          return sendJson(
+            res,
+            200,
+            {
+              seminar_id: seminar.id,
+              seminar_title: seminar.title,
+              prompt: seminar.questionnaire_prompt || DEFAULT_QUESTIONNAIRE_PROMPT,
+              total_responses: totalResponses,
+              avg_rating: avgRating,
+              responses,
+            },
+            { "Cache-Control": "no-store" }
+          );
+        }
+
         const partMatch = pathname.match(/^\/api\/admin\/seminars\/(\d+)\/participants$/);
         if (partMatch && req.method === "GET") {
           const id = Number(partMatch[1]);
@@ -4413,8 +5061,17 @@ export function createApp(options = {}) {
           `);
           const participants = rawParticipants.map((p) => {
             const certLog = latestCertStmt.get(sess.orgId, p.ticket_code);
+            const pGate = computeCertificateGate({
+              ...p,
+              seminar_finished_at: seminar.finished_at,
+              certificate_release_mode: seminar.certificate_release_mode,
+              require_questionnaire: seminar.require_questionnaire,
+            });
             return {
               ...p,
+              questionnaire_submitted: Boolean(p.questionnaire_submitted_at),
+              certificate_unlocked: pGate.unlocked,
+              certificate_lock_reason: pGate.reason,
               certificate_url: p.ticket_status === "HADIR" ? `/api/certificates/${encodeURIComponent(p.ticket_code)}` : null,
               certificate_pdf_url: p.ticket_status === "HADIR" ? `/api/certificates/${encodeURIComponent(p.ticket_code)}?format=pdf` : null,
               wa_cert_status: certLog?.status || null,
@@ -4902,8 +5559,28 @@ export function createApp(options = {}) {
   return { server, db };
 }
 
+function loadDotEnvIfPresent(envFilePath) {
+  if (!fs.existsSync(envFilePath)) return;
+  const lines = fs.readFileSync(envFilePath, "utf8").split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    let val = line.slice(eq + 1).trim();
+    if ((val.startsWith("\"") && val.endsWith("\"")) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (key && process.env[key] === undefined) {
+      process.env[key] = val;
+    }
+  }
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
+  loadDotEnvIfPresent(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".env"));
   const port = Number(process.env.PORT || 3080);
   const host = process.env.HOST || (process.env.PORT ? "0.0.0.0" : "127.0.0.1");
   const { server } = createApp();

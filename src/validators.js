@@ -4,6 +4,9 @@ const VALID_STATUSES = new Set(["OPEN", "SCHEDULED", "CLOSED"]);
 const VALID_IDENTITY_TYPES = new Set(["NIM", "NIP", "NIK", "ANGGOTA", "LAINNYA", "UMUM"]);
 const VALID_REGISTRATION_MODES = new Set(["OPEN", "INVITE_ONLY"]);
 const VALID_IDENTITY_POLICIES = new Set(["REQUIRED", "OPTIONAL", "HIDDEN"]);
+const VALID_CERT_RELEASE_MODES = new Set(["IMMEDIATE", "AFTER_FINISH", "AFTER_FINISH_AND_SURVEY"]);
+export const DEFAULT_QUESTIONNAIRE_PROMPT =
+  "Apa hal paling bermanfaat dari seminar ini atau pertanyaan Anda untuk narasumber?";
 
 export function normalizeWhatsapp(raw) {
   return String(raw || "").replace(/[\s\-().]/g, "");
@@ -148,6 +151,11 @@ export function validateSeminarInput(payload) {
   const identityPolicy = String(payload?.identity_policy || "REQUIRED").trim().toUpperCase();
   const requireSelfie = payload?.require_selfie ? 1 : 0;
   const requireOtp = payload?.require_otp ? 1 : 0;
+  const certificateReleaseMode = String(payload?.certificate_release_mode || "AFTER_FINISH").trim().toUpperCase();
+  const requireQuestionnaire =
+    certificateReleaseMode === "AFTER_FINISH_AND_SURVEY" ? 1 : payload?.require_questionnaire ? 1 : 0;
+  const rawPrompt = String(payload?.questionnaire_prompt ?? "").trim();
+  const questionnairePrompt = rawPrompt || DEFAULT_QUESTIONNAIRE_PROMPT;
   const bannerCheck = validateEventMediaInput(payload?.banner_image, {
     fieldLabel: "Banner acara",
     maxBytes: 1500 * 1024,
@@ -190,6 +198,13 @@ export function validateSeminarInput(payload) {
   if (!VALID_IDENTITY_POLICIES.has(identityPolicy)) {
     errors.identity_policy = "Kebijakan Nomor Identitas harus REQUIRED, OPTIONAL, atau HIDDEN.";
   }
+  if (!VALID_CERT_RELEASE_MODES.has(certificateReleaseMode)) {
+    errors.certificate_release_mode =
+      "Mode rilis e-sertifikat harus IMMEDIATE, AFTER_FINISH, atau AFTER_FINISH_AND_SURVEY.";
+  }
+  if (questionnairePrompt.length > 400) {
+    errors.questionnaire_prompt = "Pertanyaan kuesioner maksimal 400 karakter.";
+  }
   if (code && !/^[A-Z0-9-]{4,24}$/.test(code)) {
     errors.code = "Kode QR hanya boleh huruf kapital, angka, dan tanda hubung (4–24 karakter).";
   }
@@ -230,6 +245,9 @@ export function validateSeminarInput(payload) {
       identity_policy: identityPolicy,
       require_selfie: requireSelfie,
       require_otp: requireOtp,
+      certificate_release_mode: certificateReleaseMode,
+      require_questionnaire: requireQuestionnaire,
+      questionnaire_prompt: questionnairePrompt,
       banner_image: bannerCheck.value,
       brochure_image: brochureCheck.value,
     },

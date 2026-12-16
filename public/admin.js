@@ -25,6 +25,7 @@ const adminState = {
   kpi: null,
   selectedSeminarId: null,
   deleteTargetId: null,
+  finishTargetId: null,
   lastLpjDraft: "",
   liveQr: null,
   liveQrFetchedAt: 0,
@@ -575,7 +576,9 @@ function renderWhatsAppReadiness(data) {
   const badge = document.getElementById("wa-mode-badge");
   const metricsEl = document.getElementById("wa-metrics-row");
   const logList = document.getElementById("wa-log-list");
+  const logCountEl = document.getElementById("wa-log-count");
   if (!badge || !metricsEl || !logList || !data) return;
+  if (logCountEl) logCountEl.textContent = String((data.logs || []).length);
 
   badge.textContent = data.configured_live_api ? `Live API (${data.provider})` : `Sandbox Ready (${data.provider})`;
   badge.className = `status-tag ${data.configured_live_api ? "is-open" : "pill-terdaftar"}`;
@@ -868,6 +871,14 @@ function renderSeminarList() {
       const selected = s.id === adminState.selectedSeminarId ? "is-selected" : "";
       const stClass = s.status === "OPEN" ? "pill-hadir" : s.status === "CLOSED" ? "pill-danger" : "pill-terdaftar";
       const isInvite = s.registration_mode === "INVITE_ONLY";
+      const isFinished = Boolean(s.finished_at);
+      const certMode = s.certificate_release_mode || "AFTER_FINISH";
+      const certModeLabel =
+        certMode === "AFTER_FINISH_AND_SURVEY"
+          ? "Sertifikat + Kuesioner"
+          : certMode === "IMMEDIATE"
+            ? "Sertifikat Langsung"
+            : "Sertifikat Pasca Selesai";
       const idPolLabel =
         s.identity_policy === "HIDDEN" ? "Tanpa ID" : s.identity_policy === "OPTIONAL" ? "ID Opsional" : "";
       return `
@@ -876,7 +887,9 @@ function renderSeminarList() {
             <div class="row-code-group">
               <span class="status-tag mono">${escapeHtml(s.code)}</span>
               <span class="status-tag ${stClass}">${escapeHtml(s.status)}</span>
+              ${isFinished ? `<span class="status-tag pill-hadir">Seminar Selesai</span>` : ""}
               <span class="status-tag ${isInvite ? "pill-terdaftar" : ""}">${isInvite ? "Mode Undangan" : "Terbuka"}</span>
+              <span class="status-tag">${certModeLabel}</span>
               ${s.require_otp ? `<span class="status-tag">OTP Wajib</span>` : ""}
               ${s.require_selfie ? `<span class="status-tag">Selfie Check-In</span>` : ""}
               ${idPolLabel ? `<span class="status-tag">${idPolLabel}</span>` : ""}
@@ -888,6 +901,12 @@ function renderSeminarList() {
           <div class="row-meta">${escapeHtml(s.event_date)}, ${escapeHtml(s.location)} (GPS ${Number(s.latitude).toFixed(4)}, ${Number(s.longitude).toFixed(4)})</div>
           <div class="row-actions">
             <button type="button" class="btn btn-primary btn-compact" data-action="participants" data-id="${s.id}">Data Peserta</button>
+            ${
+              isFinished
+                ? `<button type="button" class="btn btn-stock btn-compact" data-action="reopen-seminar" data-id="${s.id}">Buka Kembali</button>
+                   <button type="button" class="btn btn-stock btn-compact" data-action="view-questionnaire" data-id="${s.id}">Lihat Kuesioner</button>`
+                : `<button type="button" class="btn btn-primary btn-compact" data-action="finish-seminar" data-id="${s.id}">Selesaikan Seminar</button>`
+            }
             <button type="button" class="btn btn-stock btn-compact" data-action="qr" data-id="${s.id}">Tampilkan QR</button>
             <button type="button" class="btn btn-stock btn-compact" data-action="copy-link" data-id="${s.id}" data-slug="${escapeHtml(s.slug || s.code)}">Salin Tautan</button>
             <button type="button" class="btn btn-stock btn-compact" data-action="edit" data-id="${s.id}">Edit</button>
@@ -1059,6 +1078,10 @@ function openCreateForm() {
   if (otpChk) otpChk.checked = true;
   const selfieChk = document.getElementById("sem-require-selfie");
   if (selfieChk) selfieChk.checked = false;
+  const certModeEl = document.getElementById("sem-cert-release-mode");
+  if (certModeEl) certModeEl.value = "AFTER_FINISH";
+  const qPromptEl = document.getElementById("sem-questionnaire-prompt");
+  if (qPromptEl) qPromptEl.value = "Apa materi atau insight paling berkesan dari seminar ini?";
   applyDateStringToPickers("");
   document.getElementById("seminar-form-error").hidden = true;
   showAdminView("form");
@@ -1090,6 +1113,10 @@ function openEditForm(seminarId) {
   if (otpChk) otpChk.checked = Boolean(s.require_otp);
   const selfieChk = document.getElementById("sem-require-selfie");
   if (selfieChk) selfieChk.checked = Boolean(s.require_selfie);
+  const certModeEl = document.getElementById("sem-cert-release-mode");
+  if (certModeEl) certModeEl.value = s.certificate_release_mode || "AFTER_FINISH";
+  const qPromptEl = document.getElementById("sem-questionnaire-prompt");
+  if (qPromptEl) qPromptEl.value = s.questionnaire_prompt || "";
   document.getElementById("seminar-form-error").hidden = true;
   showAdminView("form");
 }
@@ -1179,6 +1206,16 @@ async function loadParticipantsData(seminarId, { keepView = false } = {}) {
     modeBadgeEl.className = `status-tag ${s.registration_mode === "INVITE_ONLY" ? "pill-terdaftar" : "is-open"}`;
   }
 
+  const isSemFinished = Boolean(s.finished_at);
+  const partFinishedBadge = document.getElementById("part-finished-badge");
+  const btnPartFinish = document.getElementById("btn-part-finish-seminar");
+  const btnPartReopen = document.getElementById("btn-part-reopen-seminar");
+  const btnPartViewQ = document.getElementById("btn-part-view-questionnaire");
+  if (partFinishedBadge) partFinishedBadge.hidden = !isSemFinished;
+  if (btnPartFinish) btnPartFinish.hidden = isSemFinished;
+  if (btnPartReopen) btnPartReopen.hidden = !isSemFinished;
+  if (btnPartViewQ) btnPartViewQ.hidden = !isSemFinished;
+
   // UU PDP retention summary & Owner-only purge button
   const pdpSum = document.getElementById("pdp-retention-summary");
   const pdpBtn = document.getElementById("btn-open-pdp-purge");
@@ -1267,12 +1304,21 @@ async function loadParticipantsData(seminarId, { keepView = false } = {}) {
         const statusDisplay = isHadir ? "Hadir" : p.ticket_status === "TERDAFTAR" ? "Belum Hadir" : p.ticket_status;
         const waOk = p.wa_cert_status === "SENT_LIVE" || p.wa_cert_status === "SENT_SANDBOX";
         const waFailed = p.wa_cert_status === "FAILED";
+        const certLocked = isHadir && p.certificate_unlocked === false;
+        const lockLabel =
+          p.certificate_lock_reason === "QUESTIONNAIRE_REQUIRED"
+            ? "Menunggu Kuesioner"
+            : "Menunggu Selesai";
         const certHtml = isHadir
-          ? `<div class="cert-cell-actions">
-               <span class="status-tag ${waFailed ? "pill-danger" : "pill-hadir"}">${waOk ? "Terkirim WA" : waFailed ? "Gagal WA" : "Siap Kirim"}</span>
-               <button type="button" class="btn btn-stock btn-compact" data-preview-cert="${escapeHtml(p.ticket_code)}" data-cert-name="${escapeHtml(p.full_name)}">Lihat</button>
-               <button type="button" class="btn ${waFailed ? "btn-primary" : "btn-stock"} btn-compact" data-resend-ticket="${escapeHtml(p.ticket_code)}" data-resend-wa="${p.wa_cert_log_id || ""}">Kirim Ulang</button>
-             </div>`
+          ? certLocked
+            ? `<div class="cert-cell-actions">
+                 <span class="status-tag pill-terdaftar">${lockLabel}</span>
+               </div>`
+            : `<div class="cert-cell-actions">
+                 <span class="status-tag ${waFailed ? "pill-danger" : "pill-hadir"}">${waOk ? "Terkirim WA" : waFailed ? "Gagal WA" : "Siap Kirim"}</span>
+                 <button type="button" class="btn btn-stock btn-compact" data-preview-cert="${escapeHtml(p.ticket_code)}" data-cert-name="${escapeHtml(p.full_name)}">Lihat</button>
+                 <button type="button" class="btn ${waFailed ? "btn-primary" : "btn-stock"} btn-compact" data-resend-ticket="${escapeHtml(p.ticket_code)}" data-resend-wa="${p.wa_cert_log_id || ""}">Kirim Ulang</button>
+               </div>`
           : `<span class="status-tag">Menunggu scan</span>`;
         const scanTime = p.attended_at ? new Date(p.attended_at).toLocaleString("id-ID") : "-";
         const distBadge =
@@ -1377,6 +1423,106 @@ function openDeleteModal(seminarId) {
   adminState.deleteTargetId = seminarId;
   document.getElementById("delete-modal-desc").textContent = `Apakah Anda yakin ingin menghapus seminar "${s.title}"? Data tiket terkait akan ikut dihapus.`;
   openAnimatedModal(document.getElementById("delete-modal"), { focusSelector: "#btn-cancel-delete" });
+}
+
+function openFinishModal(seminarId) {
+  const s = adminState.seminars.find((item) => item.id === seminarId);
+  if (!s) return;
+  adminState.finishTargetId = seminarId;
+  const descEl = document.getElementById("finish-modal-desc");
+  const modeNote =
+    s.certificate_release_mode === "AFTER_FINISH_AND_SURVEY"
+      ? "Peserta yang hadir akan diminta mengisi Kuesioner Akhir terlebih dahulu sebelum mengunduh E-Sertifikat."
+      : "Seluruh peserta yang telah tercatat hadir dapat langsung mengunduh E-Sertifikat mereka.";
+  if (descEl) {
+    descEl.textContent = `Tutup seminar "${s.title}" sekarang? ${modeNote}`;
+  }
+  openAnimatedModal(document.getElementById("finish-seminar-modal"), { focusSelector: "#btn-confirm-finish" });
+}
+
+async function toggleFinishSeminar(seminarId, reopen = false) {
+  const res = await apiFetch(`/api/admin/seminars/${seminarId}/finish`, {
+    method: "POST",
+    body: JSON.stringify(reopen ? { reopen: true } : {}),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    showToast(data.error || "Gagal memperbarui status selesai seminar.");
+    return;
+  }
+  await loadOverview();
+  if (!views.participants.hidden && Number(adminState.selectedSeminarId) === Number(seminarId)) {
+    await loadParticipantsData(seminarId, { keepView: true });
+  }
+  showToast(data.message || (reopen ? "Seminar dibuka kembali." : "Seminar ditandai selesai."));
+}
+
+async function openQuestionnaireModal(seminarId) {
+  const s = adminState.seminars.find((item) => item.id === seminarId);
+  const modal = document.getElementById("questionnaire-modal");
+  const titleEl = document.getElementById("questionnaire-modal-title");
+  const subEl = document.getElementById("questionnaire-modal-sub");
+  const summaryEl = document.getElementById("questionnaire-summary-row");
+  const listEl = document.getElementById("questionnaire-responses-list");
+  if (!modal || !summaryEl || !listEl) return;
+
+  if (titleEl) titleEl.textContent = s ? `Hasil Kuesioner — ${s.title}` : "Hasil Kuesioner Akhir Seminar";
+  if (subEl) subEl.textContent = s?.questionnaire_prompt || "Ringkasan penilaian bintang dan refleksi peserta.";
+  summaryEl.innerHTML = `<div class="questionnaire-metric"><div class="questionnaire-metric-label">Memuat data kuesioner…</div></div>`;
+  listEl.innerHTML = "";
+  openAnimatedModal(modal, { focusSelector: "#btn-close-questionnaire-modal" });
+
+  try {
+    const res = await apiFetch(`/api/admin/seminars/${seminarId}/questionnaire-responses`);
+    const data = await res.json();
+    if (!res.ok) {
+      summaryEl.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1;">${escapeHtml(data.error || "Gagal memuat hasil kuesioner.")}</div>`;
+      return;
+    }
+    const total = Number(data.total_responses || 0);
+    const avg = Number(data.avg_rating || 0);
+    const responses = Array.isArray(data.responses) ? data.responses : [];
+    summaryEl.innerHTML = `
+      <div class="questionnaire-metric">
+        <div class="questionnaire-metric-label">Total Responden</div>
+        <div class="questionnaire-metric-val mono">${total} peserta</div>
+      </div>
+      <div class="questionnaire-metric">
+        <div class="questionnaire-metric-label">Rata-Rata Penilaian</div>
+        <div class="questionnaire-metric-val mono">${total > 0 ? `${avg.toFixed(2)} / 5.00 ★` : "-"}</div>
+      </div>
+    `;
+    if (!responses.length) {
+      listEl.innerHTML = `<p class="feed-empty">Belum ada peserta yang mengisi kuesioner akhir untuk seminar ini.</p>`;
+      return;
+    }
+    listEl.innerHTML = responses
+      .map((item) => {
+        const ratingVal = Math.max(1, Math.min(5, Number(item.rating || 5)));
+        const stars = "★".repeat(ratingVal) + "☆".repeat(5 - ratingVal);
+        const name = item.full_name || item.participant_name || item.ticket_code || "Peserta";
+        const timeStr = item.submitted_at || item.created_at ? new Date(item.submitted_at || item.created_at).toLocaleString("id-ID") : "";
+        return `
+          <article class="questionnaire-response-item">
+            <div class="questionnaire-response-head">
+              <div>
+                <strong>${escapeHtml(name)}</strong>
+                ${item.ticket_code ? `<span class="status-tag mono">${escapeHtml(item.ticket_code)}</span>` : ""}
+              </div>
+              <span class="questionnaire-stars" aria-label="Rating ${ratingVal} dari 5">${stars} ${ratingVal}/5</span>
+            </div>
+            ${item.question_answer ? `<p class="questionnaire-answer">${escapeHtml(item.question_answer)}</p>` : ""}
+            ${item.feedback ? `<p class="questionnaire-feedback">Masukan: ${escapeHtml(item.feedback)}</p>` : ""}
+            ${timeStr ? `<div class="cell-sub mono" style="margin-top:var(--space-2xs);">${escapeHtml(timeStr)}</div>` : ""}
+          </article>
+        `;
+      })
+      .join("");
+  } catch (err) {
+    if (err?.message !== "UNAUTHORIZED") {
+      summaryEl.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1;">Gagal terhubung ke server untuk memuat kuesioner.</div>`;
+    }
+  }
 }
 
 // --- EVENT LISTENERS ---
@@ -1874,6 +2020,9 @@ document.getElementById("admin-seminar-list").addEventListener("click", async (e
     const id = Number(actionBtn.dataset.id);
     const action = actionBtn.dataset.action;
     if (action === "participants") openParticipants(id);
+    else if (action === "finish-seminar") openFinishModal(id);
+    else if (action === "reopen-seminar") await toggleFinishSeminar(id, true);
+    else if (action === "view-questionnaire") await openQuestionnaireModal(id);
     else if (action === "edit") openEditForm(id);
     else if (action === "delete") openDeleteModal(id);
     else if (action === "copy-link") {
@@ -1923,6 +2072,8 @@ document.getElementById("seminar-form").addEventListener("submit", async (e) => 
   }
 
   const id = document.getElementById("sem-id").value;
+  const certReleaseMode = document.getElementById("sem-cert-release-mode")?.value || "AFTER_FINISH";
+  const questionnairePrompt = document.getElementById("sem-questionnaire-prompt")?.value.trim() || "";
   const payload = {
     title: document.getElementById("sem-title").value.trim(),
     category: document.getElementById("sem-category").value.trim(),
@@ -1940,6 +2091,9 @@ document.getElementById("seminar-form").addEventListener("submit", async (e) => 
     identity_policy: document.getElementById("sem-identity-policy")?.value || "REQUIRED",
     require_otp: Boolean(document.getElementById("sem-require-otp")?.checked),
     require_selfie: Boolean(document.getElementById("sem-require-selfie")?.checked),
+    certificate_release_mode: certReleaseMode,
+    require_questionnaire: certReleaseMode === "AFTER_FINISH_AND_SURVEY" ? 1 : 0,
+    questionnaire_prompt: questionnairePrompt,
     description: document.getElementById("sem-description").value.trim(),
   };
 
@@ -1980,6 +2134,54 @@ document.getElementById("btn-confirm-delete").addEventListener("click", async ()
     await loadOverview();
     showToast(data.message);
   }
+});
+
+document.getElementById("btn-cancel-finish")?.addEventListener("click", () => {
+  closeAnimatedModal(document.getElementById("finish-seminar-modal"));
+});
+
+document.getElementById("finish-seminar-modal")?.addEventListener("click", (e) => {
+  if (e.target.id === "finish-seminar-modal") closeAnimatedModal(e.currentTarget);
+});
+
+document.getElementById("btn-confirm-finish")?.addEventListener("click", async () => {
+  if (!adminState.finishTargetId) return;
+  const targetId = adminState.finishTargetId;
+  closeAnimatedModal(document.getElementById("finish-seminar-modal"));
+  await toggleFinishSeminar(targetId, false);
+});
+
+document.getElementById("btn-close-questionnaire-modal")?.addEventListener("click", () => {
+  closeAnimatedModal(document.getElementById("questionnaire-modal"));
+});
+
+document.getElementById("btn-open-wa-logs")?.addEventListener("click", () => {
+  const modal = document.getElementById("wa-logs-modal");
+  if (modal) openAnimatedModal(modal, { focusSelector: "#btn-close-wa-logs-modal" });
+});
+
+document.getElementById("btn-close-wa-logs-modal")?.addEventListener("click", () => {
+  closeAnimatedModal(document.getElementById("wa-logs-modal"));
+});
+
+document.getElementById("wa-logs-modal")?.addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) closeAnimatedModal(e.currentTarget);
+});
+
+document.getElementById("questionnaire-modal")?.addEventListener("click", (e) => {
+  if (e.target.id === "questionnaire-modal") closeAnimatedModal(e.currentTarget);
+});
+
+document.getElementById("btn-part-finish-seminar")?.addEventListener("click", () => {
+  if (adminState.selectedSeminarId) openFinishModal(adminState.selectedSeminarId);
+});
+
+document.getElementById("btn-part-reopen-seminar")?.addEventListener("click", async () => {
+  if (adminState.selectedSeminarId) await toggleFinishSeminar(adminState.selectedSeminarId, true);
+});
+
+document.getElementById("btn-part-view-questionnaire")?.addEventListener("click", async () => {
+  if (adminState.selectedSeminarId) await openQuestionnaireModal(adminState.selectedSeminarId);
 });
 
 document.getElementById("part-seminar-select").addEventListener("change", (e) => {

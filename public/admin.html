@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/admin.css?v=prem8" />
+  <link rel="stylesheet" href="/admin.css?v=prem9" />
 </head>
 <body>
   <!-- UNIFIED ORGANIZER LOGIN VIEW (IDENTICAL DESIGN TO /organizer/login) -->
@@ -232,10 +232,14 @@
           <div id="wa-test-alert" class="alert" hidden role="status" aria-live="polite"></div>
 
           <div class="wa-log-head">
-            <h3>Log Status Pengiriman WhatsApp &amp; E-Sertifikat</h3>
-            <span class="cell-sub">Klik Lihat untuk pratinjau e-sertifikat dinamis atau Kirim Ulang jika pengiriman gagal.</span>
+            <div>
+              <h3>Log Status Pengiriman WhatsApp &amp; E-Sertifikat</h3>
+              <span class="cell-sub">Pantau status terkirim/gagal, pratinjau e-sertifikat PDF, atau kirim ulang dari pop-up log.</span>
+            </div>
+            <button type="button" class="btn btn-stock" id="btn-open-wa-logs">
+              Lihat Log Pengiriman (<span id="wa-log-count">0</span>)
+            </button>
           </div>
-          <ul id="wa-log-list" class="wa-log-list"></ul>
         </section>
 
         <!-- PANEL MONITORING OTP & TAUTAN UNDANGAN (KODE HANYA TAMPIL SAAT DEMO_MODE=1) -->
@@ -386,6 +390,28 @@
               </div>
             </div>
 
+            <!-- GERBANG RILIS E-SERTIFIKAT & KUESIONER AKHIR SEMINAR -->
+            <div class="field-group span-2 security-policy-box">
+              <div class="security-policy-head">
+                <strong>Gerbang Rilis E-Sertifikat &amp; Kuesioner Akhir Seminar</strong>
+                <span class="cell-sub">Kendalikan kapan e-sertifikat terbuka untuk peserta yang sudah check-in.</span>
+              </div>
+              <div class="form-grid-2" style="margin-top:var(--space-sm);">
+                <div class="field-group">
+                  <label for="sem-cert-release-mode" class="field-label">Mode rilis E-Sertifikat *</label>
+                  <select id="sem-cert-release-mode" class="field-input">
+                    <option value="AFTER_FINISH">Setelah Seminar Selesai</option>
+                    <option value="AFTER_FINISH_AND_SURVEY">Setelah Selesai + Kuesioner Akhir</option>
+                    <option value="IMMEDIATE">Langsung Saat Check-In</option>
+                  </select>
+                </div>
+                <div class="field-group" id="sem-questionnaire-prompt-wrap">
+                  <label for="sem-questionnaire-prompt" class="field-label">Pertanyaan Kuesioner / Refleksi Akhir</label>
+                  <input id="sem-questionnaire-prompt" type="text" class="field-input" placeholder="Apa materi atau insight paling berkesan dari seminar ini?" maxlength="240" />
+                </div>
+              </div>
+            </div>
+
             <div class="field-group span-2">
               <label for="sem-description" class="field-label">Deskripsi seminar *</label>
               <textarea id="sem-description" rows="3" class="field-textarea" placeholder="Ringkasan topik, agenda, dan manfaat acara…" required></textarea>
@@ -476,6 +502,10 @@
           <div class="part-controls">
             <label for="part-seminar-select" class="visually-hidden">Pilih Seminar</label>
             <select id="part-seminar-select" class="field-input select-compact"></select>
+            <span id="part-finished-badge" class="status-tag pill-hadir" hidden>Seminar Selesai</span>
+            <button type="button" class="btn btn-primary btn-compact" id="btn-part-finish-seminar" hidden>Selesaikan Seminar</button>
+            <button type="button" class="btn btn-stock btn-compact" id="btn-part-reopen-seminar" hidden>Buka Kembali</button>
+            <button type="button" class="btn btn-stock btn-compact" id="btn-part-view-questionnaire" hidden>Lihat Kuesioner</button>
             <button type="button" class="btn btn-stock btn-compact" id="btn-export-csv">Ekspor CSV</button>
             <button type="button" class="btn btn-primary btn-compact" id="btn-export-excel">Ekspor Excel (.xls)</button>
           </div>
@@ -1021,7 +1051,48 @@
     </div>
   </div>
 
+  <!-- MODAL KONFIRMASI SELESAIKAN SEMINAR -->
+  <div id="finish-seminar-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="finish-modal-title">
+    <div class="sheet modal-box">
+      <h2 id="finish-modal-title">Konfirmasi Selesaikan Seminar</h2>
+      <p id="finish-modal-desc" class="modal-desc">Menutup seminar akan membuka akses E-Sertifikat (atau formulir kuesioner akhir) bagi seluruh peserta yang telah tercatat hadir.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-stock" id="btn-cancel-finish">Batal</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-finish">Ya, Selesaikan Seminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HASIL KUESIONER AKHIR SEMINAR -->
+  <div id="questionnaire-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="questionnaire-modal-title">
+    <div class="sheet modal-box questionnaire-modal-box">
+      <div class="table-head-row">
+        <div>
+          <h2 id="questionnaire-modal-title">Hasil Kuesioner Akhir Seminar</h2>
+          <p id="questionnaire-modal-sub" class="page-sub">Ringkasan penilaian bintang dan refleksi peserta yang telah menyelesaikan kuesioner.</p>
+        </div>
+        <button type="button" class="btn btn-stock btn-compact" id="btn-close-questionnaire-modal">Tutup</button>
+      </div>
+      <div id="questionnaire-summary-row" class="questionnaire-summary-row"></div>
+      <div id="questionnaire-responses-list" class="questionnaire-responses-list" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- MODAL LOG PENGIRIMAN WHATSAPP & E-SERTIFIKAT -->
+  <div id="wa-logs-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="wa-logs-modal-title">
+    <div class="sheet modal-box wa-logs-modal-box">
+      <div class="table-head-row">
+        <div>
+          <h2 id="wa-logs-modal-title">Log Pengiriman WhatsApp &amp; E-Sertifikat</h2>
+          <p class="page-sub">Klik Lihat Sertifikat untuk pratinjau dinamis atau Kirim Ulang jika pengiriman gagal.</p>
+        </div>
+        <button type="button" class="btn btn-stock btn-compact" id="btn-close-wa-logs-modal">Tutup</button>
+      </div>
+      <ul id="wa-log-list" class="wa-log-list" aria-live="polite"></ul>
+    </div>
+  </div>
+
   <script src="/vendor/jsQR.js"></script>
-  <script src="/admin.js?v=prem8" type="module"></script>
+  <script src="/admin.js?v=prem9" type="module"></script>
 </body>
 </html>

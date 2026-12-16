@@ -399,12 +399,18 @@ test("PREM-05: Sertifikat Paket Gratis menampilkan Watermark Presensio; Paket Pr
     ).json()
   ).registration;
 
-  // Check-in panitia
+  // Check-in panitia & selesaikan seminar agar gerbang e-sertifikat terbuka
   await fetch(`${baseUrl}/api/admin/checkin`, {
     method: "POST",
     headers: org.auth,
     body: JSON.stringify({ ticket_code: reg.ticket_code }),
   });
+  const finRes = await fetch(`${baseUrl}/api/admin/seminars/${sem.id}/finish`, {
+    method: "POST",
+    headers: org.auth,
+    body: JSON.stringify({}),
+  });
+  assert.equal(finRes.status, 200);
 
   // 1. Saat masih FREE -> SVG & PDF memuat Watermark Presensio Free
   const freeSvg = await (await fetch(`${baseUrl}/api/certificates/${encodeURIComponent(reg.ticket_code)}`)).text();

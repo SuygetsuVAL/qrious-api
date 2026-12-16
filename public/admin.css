@@ -1967,6 +1967,97 @@ a.btn {
   }
 }
 
+/* ==========================================================================
+   Breathing Room & Navigation Comfort Polish (Anti-Crowding)
+   ========================================================================== */
+.admin-main {
+  padding-top: var(--space-xl);
+  padding-bottom: var(--space-3xl);
+}
+
+.kpi-strip-sheet,
+.progress-strip-sheet,
+.analytics-grid {
+  margin-bottom: var(--space-xl);
+}
+
+.dashboard-layout {
+  gap: var(--space-xl);
+  margin-bottom: var(--space-xl);
+}
+
+.wa-gateway-sheet,
+.seminar-list-sheet,
+.qr-projector-sheet {
+  padding: var(--space-xl);
+}
+
+.wa-test-row {
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.wa-log-list {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.wa-log-item {
+  padding: var(--space-md);
+  gap: var(--space-md);
+}
+
+.wa-logs-modal-box {
+  width: min(840px, 100%);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.wa-logs-modal-box .wa-log-list {
+  overflow-y: auto;
+  max-height: 58vh;
+  padding-right: var(--space-xs);
+}
+
+#otp-log-list,
+#invite-link-list {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: var(--space-xs);
+}
+
+.settings-split,
+.billing-cards-grid {
+  gap: var(--space-xl);
+  margin-bottom: var(--space-xl);
+}
+
+@media (max-width: 82rem) {
+  .navbar-inner {
+    flex-wrap: wrap;
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
+    gap: var(--space-sm);
+  }
+  .admin-nav {
+    order: 3;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+  .admin-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-tab {
+    flex-shrink: 0;
+  }
+}
+
 @media (max-width: 40rem) {
   #admin-org-pill {
     display: none;
@@ -2000,5 +2091,100 @@ a.btn {
     right: var(--space-md);
     bottom: calc(var(--space-md) + env(safe-area-inset-bottom, 0px));
     max-width: none;
+  }
+}
+
+/* Certificate Release Gate & Questionnaire Results Modal */
+.questionnaire-modal-box {
+  width: min(720px, 94vw);
+  max-width: 720px;
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.questionnaire-summary-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+  margin-bottom: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.questionnaire-metric {
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-input);
+  background: var(--color-paper-2);
+  border: var(--rule-hair) solid var(--color-rule);
+}
+
+.questionnaire-metric-label {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.questionnaire-metric-val {
+  margin-top: var(--space-3xs);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.questionnaire-responses-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-right: var(--space-2xs);
+}
+
+.questionnaire-response-item {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+}
+
+.questionnaire-response-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-xs);
+}
+
+.questionnaire-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-warning-ink);
+  background: var(--color-warning-bg);
+  border: var(--rule-hair) solid var(--color-warning-border);
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-pill);
+}
+
+.questionnaire-answer {
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+  line-height: 1.5;
+}
+
+.questionnaire-feedback {
+  margin-top: var(--space-2xs);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 40rem) {
+  .questionnaire-summary-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

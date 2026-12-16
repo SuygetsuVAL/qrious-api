@@ -551,6 +551,11 @@ test("SEC-07: Header keamanan lengkap (CSP, X-Frame-Options, Permissions-Policy,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${sec7Token}` },
     body: JSON.stringify({ ticket_code: reg7.ticket_code }),
   });
+  await fetch(`${baseUrl}/api/admin/seminars/1/finish`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${sec7Token}` },
+    body: JSON.stringify({}),
+  });
   const certSvgRes = await fetch(`${baseUrl}/api/certificates/${encodeURIComponent(reg7.ticket_code)}`);
   assert.equal(certSvgRes.status, 200);
   assert.match(certSvgRes.headers.get("content-security-policy") || "", /default-src 'none'.*\bsandbox\b/);
