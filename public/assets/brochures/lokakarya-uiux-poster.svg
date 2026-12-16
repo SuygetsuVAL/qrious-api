@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840" role="img" aria-label="Brosur Resmi Lokakarya UI/UX dan Design System Figma">
+  <defs>
+    <linearGradient id="br1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1324"/>
+      <stop offset="55%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="840" fill="url(#br1)"/>
+  <circle cx="520" cy="130" r="140" fill="#38BDF8" fill-opacity="0.22"/>
+  <circle cx="90" cy="760" r="130" fill="#0B1324" fill-opacity="0.5"/>
+  <rect x="48" y="56" width="186" height="40" rx="12" fill="#FEF3C7"/>
+  <text x="141" y="82" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="16" font-weight="800" fill="#B45309">EVENT AKAN HADIR</text>
+  <text x="48" y="182" font-family="Segoe UI, system-ui, sans-serif" font-size="46" font-weight="800" fill="#FFFFFF">Lokakarya</text>
+  <text x="48" y="238" font-family="Segoe UI, system-ui, sans-serif" font-size="46" font-weight="800" fill="#FFFFFF">Praktis UI/UX</text>
+  <text x="48" y="294" font-family="Segoe UI, system-ui, sans-serif" font-size="46" font-weight="800" fill="#7DD3FC">&amp; Design System</text>
+  <line x1="48" y1="336" x2="552" y2="336" stroke="#38BDF8" stroke-opacity="0.4" stroke-width="2"/>
+  <text x="48" y="384" font-family="Segoe UI, system-ui, sans-serif" font-size="20" fill="#BAE6FD">Narasumber Resmi</text>
+  <text x="48" y="422" font-family="Segoe UI, system-ui, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF">Nadia Kusuma, S.Ds</text>
+  <text x="48" y="456" font-family="Segoe UI, system-ui, sans-serif" font-size="20" fill="#CBD5E1">Komunitas Desain Kampus</text>
+  <rect x="48" y="504" width="504" height="148" rx="20" fill="#0B1324" fill-opacity="0.72" stroke="#38BDF8" stroke-opacity="0.45"/>
+  <text x="76" y="552" font-family="Consolas, monospace" font-size="22" font-weight="700" fill="#FFFFFF">20 Desember 2026 · 13:00 WIB</text>
+  <text x="76" y="592" font-family="Segoe UI, system-ui, sans-serif" font-size="21" fill="#BAE6FD">Lab Multimedia 2 · Kuota 60 Peserta</text>
+  <text x="76" y="628" font-family="Segoe UI, system-ui, sans-serif" font-size="18" fill="#94A3B8">Check-In QR Dinamis 10s &amp; E-Sertifikat Instan</text>
+  <text x="48" y="720" font-family="Segoe UI, system-ui, sans-serif" font-size="20" font-weight="600" fill="#FFFFFF">Fasilitas: E-Sertifikat PDF Terverifikasi + File Figma</text>
+  <text x="48" y="776" font-family="Consolas, monospace" font-size="18" fill="#BAE6FD">QRious Mobile · @presensio.id</text>
+</svg>

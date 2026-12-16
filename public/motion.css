@@ -1,0 +1,418 @@
+/* Presensio Motion Craft · Hallmark v2.0 + UI/UX Pro Max compliant
+ * Properties: transform & opacity only (never transition:all, never width/height/top/left)
+ * Curves: --ease-out arrivals, --ease-in exits (~65% of enter), --ease-in-out toggles
+ * Reduced motion: collapses spatial motion to calm 160ms opacity crossfade via .keep-motion (Hallmark craft.md § 5). */
+
+/* 1. Sliding Cotton Card inside Pressed Groove Track (Desktop Nav, Admin Nav, Filter Pills) */
+.has-groove-slider {
+  position: relative;
+}
+
+.has-groove-slider > .groove-slider {
+  position: absolute;
+  top: var(--space-2xs);
+  bottom: var(--space-2xs);
+  left: 0;
+  width: 100px;
+  border-radius: var(--radius-stock);
+  background-color: var(--color-cotton);
+  background-image: var(--tex-cotton);
+  box-shadow: var(--edge-stock), var(--cast-stock);
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform var(--dur-short, 240ms) var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1));
+}
+
+.has-groove-slider.is-slider-instant > .groove-slider {
+  transition: none;
+}
+
+.has-groove-slider > .groove-slider.is-inactive {
+  visibility: hidden;
+}
+
+.has-groove-slider > button,
+.has-groove-slider > a {
+  position: relative;
+  z-index: 1;
+}
+
+.has-groove-slider > .active {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* 2. Directional View & Tab Transitions (Cancellable — content stays visible by default without JS) */
+.view-enter-up,
+.admin-view.view-enter-up {
+  animation: prsViewEnterUp var(--dur-view-in, 320ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.view-enter-forward,
+.admin-view.view-enter-forward {
+  animation: prsViewEnterForward var(--dur-view-in, 320ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.view-enter-back,
+.admin-view.view-enter-back {
+  animation: prsViewEnterBack var(--dur-view-in, 320ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+@keyframes prsViewEnterUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-shift-sm, 12px), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes prsViewEnterForward {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--motion-shift-md, 22px), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes prsViewEnterBack {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--motion-shift-md, 22px) * -1), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes prsReducedFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes prsReducedFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 3. Orchestrated Card Stagger (42ms step, capped at 6 cards <= 500ms total) */
+.stagger-item {
+  animation: prsCardSettle var(--dur-view-in, 320ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  animation-delay: calc(var(--stagger-i, 0) * var(--stagger-step, 42ms));
+}
+
+@keyframes prsCardSettle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-shift-sm, 12px), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* 4. Modals & Fullscreen Projector (Enter: --ease-out 300ms | Exit: --ease-in 190ms ~63%) */
+.modal-backdrop.is-opening {
+  animation: prsBackdropIn var(--dur-modal-in, 300ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.modal-backdrop.is-opening > .sheet,
+.modal-backdrop.is-opening > .modal-box,
+.modal-backdrop.is-opening > .modal-sheet {
+  animation: prsModalPanelIn var(--dur-modal-in, 300ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.modal-backdrop.is-closing {
+  pointer-events: none;
+  animation: prsBackdropOut var(--dur-modal-out, 190ms) var(--ease-in, cubic-bezier(0.7, 0, 0.84, 0)) both;
+}
+
+.modal-backdrop.is-closing > .sheet,
+.modal-backdrop.is-closing > .modal-box,
+.modal-backdrop.is-closing > .modal-sheet {
+  animation: prsModalPanelOut var(--dur-modal-out, 190ms) var(--ease-in, cubic-bezier(0.7, 0, 0.84, 0)) both;
+}
+
+.projector-fullscreen.is-opening {
+  animation: prsProjectorIn var(--dur-modal-in, 300ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.projector-fullscreen.is-closing {
+  pointer-events: none;
+  animation: prsProjectorOut var(--dur-modal-out, 190ms) var(--ease-in, cubic-bezier(0.7, 0, 0.84, 0)) both;
+}
+
+@keyframes prsBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes prsBackdropOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes prsModalPanelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-shift-sm, 12px), 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes prsModalPanelOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-shift-xs, 6px), 0) scale(0.975);
+  }
+}
+
+@keyframes prsProjectorIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes prsProjectorOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+/* 5. Toast, Alerts, Drawers & Coral Stationery Stamp Press */
+.toast.is-opening {
+  animation: prsToastIn var(--dur-short, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.toast.is-closing {
+  animation: prsToastOut var(--dur-exit-short, 150ms) var(--ease-in, cubic-bezier(0.7, 0, 0.84, 0)) both;
+}
+
+@keyframes prsToastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-shift-sm, 12px), 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes prsToastOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-shift-xs, 6px), 0) scale(0.98);
+  }
+}
+
+.alert:not([hidden]),
+.result-banner,
+.lpj-card:not([hidden]),
+.selfie-preview-box:not([hidden]) {
+  animation: prsMicroReveal var(--dur-short, 220ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+@keyframes prsMicroReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-shift-xs, 6px), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Coral Stationery Signature: Ink Stamp Press (One calm press, zero bounce) */
+.coral-stamp {
+  animation: prsStampPress var(--dur-modal-in, 300ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+@keyframes prsStampPress {
+  from {
+    opacity: 0;
+    transform: scale(1.08) rotate(-3.5deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-2deg);
+  }
+}
+
+/* 6. Dynamic 10-Second QR Token Swap Refresh Pulse */
+.is-qr-rotating {
+  animation: prsQrSwap 220ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+@keyframes prsQrSwap {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 7. Copy-to-Clipboard Tactile State Feedback */
+button[data-state="copied"] {
+  background-color: var(--color-success-bg) !important;
+  color: var(--color-success-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--color-success-border) !important;
+}
+
+/* 8. Table Row & List Item Quiet Hover Feedback */
+.data-table tbody tr,
+.wa-log-list li,
+.scan-feed-list li {
+  transition: background-color var(--dur-micro, 120ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.data-table tbody tr:hover {
+  background-color: var(--color-paper);
+}
+
+/* 9. Mobile Bottom Dock Press Feedback */
+.mnav-btn {
+  transition: background-color var(--dur-micro, 120ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color var(--dur-micro, 120ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform var(--dur-micro, 120ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.mnav-btn:active {
+  transform: scale(0.96);
+}
+
+/* 10. Reduced Motion First-Class Guarantee (Hallmark microinteractions.md § Principles):
+ * Spatial motion collapses to a calm 160ms opacity crossfade via .keep-motion; functional transitions never feel dead. */
+@media (prefers-reduced-motion: reduce) {
+  .has-groove-slider > .groove-slider {
+    transition: opacity var(--dur-reduced-fade, 160ms) var(--ease-out) !important;
+  }
+  .view-enter-up.keep-motion,
+  .view-enter-forward.keep-motion,
+  .view-enter-back.keep-motion,
+  .admin-view.view-enter-up.keep-motion,
+  .admin-view.view-enter-forward.keep-motion,
+  .admin-view.view-enter-back.keep-motion {
+    animation: prsReducedFadeIn var(--dur-reduced-fade, 160ms) var(--ease-out) both !important;
+  }
+  .modal-backdrop.is-opening.keep-motion,
+  .projector-fullscreen.is-opening.keep-motion,
+  .toast.is-opening.keep-motion {
+    animation: prsReducedFadeIn var(--dur-reduced-fade, 160ms) var(--ease-out) both !important;
+  }
+  .modal-backdrop.is-closing.keep-motion,
+  .projector-fullscreen.is-closing.keep-motion,
+  .toast.is-closing.keep-motion {
+    animation: prsReducedFadeOut var(--dur-reduced-out, 120ms) var(--ease-in) both !important;
+  }
+  .modal-backdrop.is-opening > .sheet,
+  .modal-backdrop.is-opening > .modal-box,
+  .modal-backdrop.is-opening > .modal-sheet,
+  .modal-backdrop.is-closing > .sheet,
+  .modal-backdrop.is-closing > .modal-box,
+  .modal-backdrop.is-closing > .modal-sheet,
+  .stagger-item,
+  .coral-stamp,
+  .is-qr-rotating {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+}
+
+/* 11. Cotton Shimmer Skeleton for 0ms Instant Tab Hydration (GPU transform only) */
+.skeleton-stack {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md) 0;
+}
+
+.skeleton-bar {
+  position: relative;
+  overflow: hidden;
+  height: 18px;
+  border-radius: var(--radius-input);
+  background-color: var(--color-paper-2);
+}
+
+.skeleton-bar.is-tall {
+  height: 64px;
+  border-radius: var(--radius-stock);
+}
+
+.skeleton-bar.is-short {
+  width: 44%;
+}
+
+.skeleton-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--color-cotton) 50%, transparent 100%);
+  transform: translate3d(-100%, 0, 0);
+  animation: prsCottonShimmer 1.15s var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)) infinite;
+}
+
+@keyframes prsCottonShimmer {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bar::after {
+    animation: none;
+    transform: none;
+    opacity: 0.4;
+  }
+}

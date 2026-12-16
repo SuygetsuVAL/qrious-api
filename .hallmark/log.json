@@ -1,0 +1,30 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "coral",
+  "axes": "light/grotesk-sans/warm",
+  "hero": "none",
+  "nav": "sticky topbar + pressed-groove track + mobile dock",
+  "footer": "none",
+  "imagery": "cotton.svg + felt.svg + live QR",
+  "photos": [],
+  "entry": "public/index.html",
+  "fingerprint": "app-coral-cotton-ledger",
+  "sections": [
+   "beranda",
+   "detail-networking",
+   "form-ocr",
+   "ticket-stamp",
+   "scan-board",
+   "admin-dashboard-ledger",
+   "admin-participants-lpj"
+  ],
+  "signature": "cotton-stationery seminar ticket with pressed coral verification stamp & hairline-parted live attendance ledger",
+  "waived": [],
+  "prompt": "Presensio EdLink full UI/UX rework with Hallmark Coral and UI/UX Pro Max",
+  "date": "2026-12-08"
+ }
+]

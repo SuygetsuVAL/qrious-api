@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:o="urn:schemas-microsoft-com:office:office"
+  xmlns:x="urn:schemas-microsoft-com:office:excel"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="Header"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1E3A8A" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="Cell"><Font ss:FontName="Calibri" ss:Size="10"/></Style>
+  </Styles>
+  <Worksheet ss:Name="Template Undangan">
+    <Table>
+      <Row><Cell ss:StyleID="Header"><Data ss:Type="String">nama_lengkap</Data></Cell><Cell ss:StyleID="Header"><Data ss:Type="String">email</Data></Cell><Cell ss:StyleID="Header"><Data ss:Type="String">whatsapp</Data></Cell><Cell ss:StyleID="Header"><Data ss:Type="String">jenis_identitas</Data></Cell><Cell ss:StyleID="Header"><Data ss:Type="String">nomor_identitas</Data></Cell><Cell ss:StyleID="Header"><Data ss:Type="String">instansi</Data></Cell></Row>
+      <Row><Cell ss:StyleID="Cell"><Data ss:Type="String">Aulia Rahmawati</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">aulia.rahmawati@kampus.ac.id</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">081234560901</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">NIM</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">6304240101</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">Politeknik Negeri</Data></Cell></Row>
+      <Row><Cell ss:StyleID="Cell"><Data ss:Type="String">Dimas Pratama</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">dimas.pratama@instansi.id</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">081355660902</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">NIP</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">199204112020031004</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">Dinas Kominfo</Data></Cell></Row>
+      <Row><Cell ss:StyleID="Cell"><Data ss:Type="String">Siti Nurhaliza</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">siti.umum@gmail.com</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">085277880903</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">LAINNYA</Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String"></Data></Cell><Cell ss:StyleID="Cell"><Data ss:Type="String">Peserta Undangan Umum</Data></Cell></Row>
+    </Table>
+  </Worksheet>
+</Workbook>

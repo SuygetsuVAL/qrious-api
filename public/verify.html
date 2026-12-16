@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verifikasi Keaslian E-Sertifikat | Presensio</title>
+  <meta name="description" content="Periksa keaslian nomor e-sertifikat kehadiran seminar resmi Presensio secara instan tanpa mengekspos data pribadi sensitif." />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="canonical" href="https://presensio.id/verify" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Presensio" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:title" content="Verifikasi Keaslian E-Sertifikat Resmi | Presensio" />
+  <meta property="og:description" content="Pastikan keaslian nomor e-sertifikat seminar resmi Presensio secara instan tanpa mengekspos data pribadi." />
+  <meta property="og:image" content="/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="/og-image.png" />
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marketing.css?v=prem8" />
+</head>
+<body>
+  <header class="mkt-nav">
+    <div class="container mkt-nav-inner">
+      <a class="brand-link" href="/" aria-label="Presensio Beranda">
+        <svg class="brand-mark" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+          <path class="mark-primary" d="M 28 86 V 48 C 28 36 36 28 48 28 H 86 V 54 H 54 V 86 Z" />
+          <path class="mark-primary" d="M 228 170 V 208 C 228 220 220 228 208 228 H 170 V 202 H 202 V 170 Z" />
+          <path class="mark-primary" d="M 54 128 L 80 102 L 116 138 L 90 164 Z" />
+          <path class="mark-accent" d="M 102 176 L 196 82 L 222 108 L 128 202 Z" />
+        </svg>
+        <span class="brand-name">Presensio</span>
+      </a>
+
+      <nav class="mkt-links" id="mkt-top-nav" aria-label="Navigasi Produk">
+        <a class="mkt-link" href="/">Beranda</a>
+        <a class="mkt-link" href="/#paket-harga">Harga</a>
+        <a class="mkt-link" href="/events">Portal Peserta</a>
+        <a class="mkt-link active" href="/verify" aria-current="page">Verifikasi</a>
+        <a class="mkt-link" href="/contact">Kontak</a>
+      </nav>
+
+      <div class="mkt-actions">
+        <a class="btn btn-stock btn-compact" href="/organizer/login">Masuk</a>
+        <a class="btn btn-primary btn-compact" href="/organizer/register">Mulai Gratis</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="site-main verify-band">
+    <div class="container verify-wrap">
+      <div class="verify-head">
+        <h1 class="verify-title">Verifikasi keaslian e-sertifikat resmi.</h1>
+        <p class="verify-lead">Masukkan nomor sertifikat atau kode tiket yang tertera pada dokumen untuk memastikan catatan kehadiran asli di sistem Presensio.</p>
+      </div>
+
+      <section class="sheet verify-search-sheet" aria-label="Cari nomor sertifikat">
+        <form id="verify-form" class="verify-search-form" novalidate>
+          <label class="field-label" for="verify-code-input">Nomor Sertifikat atau Kode Tiket</label>
+          <div class="verify-search-row">
+            <input
+              id="verify-code-input"
+              class="field-input"
+              type="text"
+              name="code"
+              placeholder="Contoh: CERT-PRS-SEM26-774C atau PRS-SEM26-774C"
+              autocomplete="off"
+              required
+            />
+            <button type="submit" id="verify-submit-btn" class="btn btn-primary">Periksa Keaslian</button>
+          </div>
+          <p class="field-hint">Pindai QR di sudut kanan bawah e-sertifikat untuk membuka halaman verifikasi secara langsung.</p>
+        </form>
+      </section>
+
+      <section id="verify-result-card" class="sheet verify-result-sheet" aria-live="polite" hidden></section>
+    </div>
+  </main>
+
+  <footer class="mkt-footer">
+    <div class="container footer-inner">
+      <div>
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+            <path class="mark-primary" d="M 28 86 V 48 C 28 36 36 28 48 28 H 86 V 54 H 54 V 86 Z" />
+            <path class="mark-primary" d="M 228 170 V 208 C 228 220 220 228 208 228 H 170 V 202 H 202 V 170 Z" />
+            <path class="mark-primary" d="M 54 128 L 80 102 L 116 138 L 90 164 Z" />
+            <path class="mark-accent" d="M 102 176 L 196 82 L 222 108 L 128 202 Z" />
+          </svg>
+          <span class="brand-name">Presensio</span>
+        </a>
+        <p class="footer-copy">Sistem presensi seminar anti-joki dan penerbitan e-sertifikat otomatis yang patuh UU PDP No. 27/2022.</p>
+      </div>
+      <nav class="footer-links" aria-label="Tautan Footer">
+        <a href="/events">Portal Peserta</a>
+        <a href="/verify">Verifikasi Sertifikat</a>
+        <a href="/contact">Kontak &amp; Bantuan</a>
+        <a href="/privacy">Kebijakan Privasi</a>
+        <a href="/terms">Syarat Layanan</a>
+        <a class="footer-social-link" href="https://www.instagram.com/presensio.id/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Resmi Presensio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span>@presensio.id</span>
+        </a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/verify.js?v=prem8" type="module"></script>
+</body>
+</html>

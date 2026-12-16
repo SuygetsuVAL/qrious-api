@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presensio: Platform Presensi Seminar Anti-Joki &amp; E-Sertifikat Otomatis</title>
+  <meta name="description" content="Presensi seminar anti-joki dengan QR dinamis 10 detik, geofencing GPS, e-sertifikat otomatis, akun multi-organisasi, dan kepatuhan UU PDP No. 27/2022." />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="canonical" href="https://presensio.id/" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Presensio" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:url" content="https://presensio.id/" />
+  <meta property="og:title" content="Presensio: Platform Presensi Seminar Anti-Joki &amp; E-Sertifikat Otomatis" />
+  <meta property="og:description" content="QR dinamis 10 detik, geofencing GPS, verifikasi e-sertifikat resmi, akun multi-organisasi, dan kepatuhan UU PDP No. 27/2022." />
+  <meta property="og:image" content="/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Presensio: Platform Presensi Seminar Anti-Joki &amp; E-Sertifikat Otomatis" />
+  <meta name="twitter:description" content="QR dinamis 10 detik, geofencing GPS, dan e-sertifikat otomatis tiap organisasi." />
+  <meta name="twitter:image" content="/og-image.png" />
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marketing.css?v=prem8" />
+</head>
+<body>
+  <header class="mkt-nav">
+    <div class="container mkt-nav-inner">
+      <a class="brand-link" href="/" aria-label="Presensio Beranda">
+        <svg class="brand-mark" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+          <path class="mark-primary" d="M 28 86 V 48 C 28 36 36 28 48 28 H 86 V 54 H 54 V 86 Z" />
+          <path class="mark-primary" d="M 228 170 V 208 C 228 220 220 228 208 228 H 170 V 202 H 202 V 170 Z" />
+          <path class="mark-primary" d="M 54 128 L 80 102 L 116 138 L 90 164 Z" />
+          <path class="mark-accent" d="M 102 176 L 196 82 L 222 108 L 128 202 Z" />
+        </svg>
+        <span class="brand-name">Presensio</span>
+      </a>
+
+      <nav class="mkt-links" id="mkt-top-nav" aria-label="Navigasi Produk">
+        <a class="mkt-link active" href="/" data-section="top" aria-current="page">Beranda</a>
+        <a class="mkt-link" href="#fitur" data-section="fitur">Cara Kerja</a>
+        <a class="mkt-link" href="#paket-harga" data-section="paket-harga">Harga</a>
+        <a class="mkt-link" href="/events">Portal Peserta</a>
+        <a class="mkt-link" href="/verify">Verifikasi</a>
+        <a class="mkt-link" href="/contact">Kontak</a>
+      </nav>
+
+      <div class="mkt-actions">
+        <a class="btn btn-stock btn-compact" href="/organizer/login">Masuk</a>
+        <a class="btn btn-primary btn-compact" href="/organizer/register">Mulai Gratis</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="site-main">
+    <!-- HERO -->
+    <section class="hero-band" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-heading" class="hero-title">Presensi seminar anti-joki untuk panitia modern.</h1>
+          <p class="hero-lead">QR dinamis 10 detik, geofencing GPS, dan e-sertifikat otomatis tiap organisasi.</p>
+          <div class="hero-cta-row">
+            <a class="btn btn-primary" href="/organizer/register">Daftar Gratis</a>
+            <a class="btn btn-stock" href="/events">Portal Peserta</a>
+          </div>
+          <p class="hero-terms">Gratis tanpa kartu kredit. Isolasi data multi-organisasi sesuai UU PDP No. 27/2022.</p>
+        </div>
+
+        <aside class="hero-stage" id="hero-projector-stage" aria-label="Pratinjau Proyektor QR Dinamis Presensio">
+          <div class="stage-head">
+            <span class="stage-title">Proyektor QR Sesi</span>
+            <div class="stage-head-controls">
+              <span class="stage-meta mono">Geofence GPS 100m</span>
+              <button type="button" id="btn-hero-qr-pause" class="stage-pause-btn" aria-pressed="false">Jeda Rotasi</button>
+            </div>
+          </div>
+          <div class="stage-body-wrap">
+            <div class="stage-body">
+              <div class="stage-qr-frame">
+                <img id="hero-qr-img" src="/api/qr?text=PRESENSIO-DEMO-LIVE" width="144" height="144" alt="Contoh QR dinamis Presensio" />
+              </div>
+              <ul class="stage-specs">
+                <li>
+                  <span class="spec-k">Keamanan Kehadiran</span>
+                  <span class="spec-v">QR HMAC 10 detik, GPS radius, kunci perangkat</span>
+                </li>
+                <li>
+                  <span class="spec-k">Akses Multi-Organisasi</span>
+                  <span class="spec-v">Tenant terpisah dengan peran Owner dan Panitia</span>
+                </li>
+                <li>
+                  <span class="spec-k">Kepatuhan UU PDP</span>
+                  <span class="spec-v">Persetujuan peserta, retensi terjadwal, hapus data</span>
+                </li>
+              </ul>
+            </div>
+            <div class="stage-timer-box">
+              <div class="stage-timer-top">
+                <span>Rotasi QR Dinamis</span>
+                <span class="mono" id="hero-slot-timer" role="status" aria-live="off">10 dtk</span>
+              </div>
+              <div class="stage-timer-track" aria-hidden="true">
+                <div class="stage-timer-fill" id="hero-timer-bar"></div>
+              </div>
+            </div>
+            <div class="stage-sim-box" aria-label="Simulasi Uji Anti-Joki">
+              <div class="stage-sim-actions">
+                <button type="button" class="stage-sim-btn" id="btn-sim-in-area" data-sim-mode="in">Uji Ruangan (42m)</button>
+                <button type="button" class="stage-sim-btn" id="btn-sim-out-area" data-sim-mode="out">Uji Jarak Jauh (1,8 km)</button>
+              </div>
+              <p class="stage-sim-result" id="hero-sim-result" role="status" aria-live="polite">Pilih simulasi uji geofence.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- NAMED MOMENTS -->
+    <section id="fitur" class="section-band is-cotton" aria-labelledby="moments-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="moments-heading" class="section-heading">Tiga lapisan penutup celah titip absen.</h2>
+        </div>
+
+        <div class="moments-grid">
+          <article class="sheet moment-sheet" data-reveal="0">
+            <h3 class="moment-title">QR 10 detik, GPS, dan Device Binding</h3>
+            <p class="moment-desc">Token QR kadaluarsa tiap 10 detik, lokasi dicek terhadap radius venue, dan satu perangkat terkunci untuk satu peserta.</p>
+          </article>
+
+          <article class="sheet moment-sheet" data-reveal="1">
+            <h3 class="moment-title">Akun Multi-Organisasi dengan RBAC</h3>
+            <p class="moment-desc">Data tiap organisasi terpisah penuh. Owner mengatur paket serta tim; Panitia fokus menjalankan check-in dan proyektor.</p>
+          </article>
+
+          <article class="sheet moment-sheet" data-reveal="2">
+            <h3 class="moment-title">Siap UU PDP No. 27/2022</h3>
+            <p class="moment-desc">Persetujuan NIK, foto wajah, dan lokasi tercatat eksplisit. Owner dapat menganonimisasi atau menghapus data pasca acara.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING LEDGER -->
+    <section id="paket-harga" class="section-band" aria-labelledby="pricing-heading">
+      <div class="container">
+        <div class="pricing-head-row">
+          <div>
+            <h2 id="pricing-heading" class="section-heading">Paket transparan untuk tiap skala acara.</h2>
+          </div>
+
+          <div class="billing-toggle" id="landing-billing-toggle" role="group" aria-label="Pilih siklus penagihan">
+            <button type="button" class="toggle-btn active" data-cycle="MONTHLY" aria-pressed="true">Bulanan</button>
+            <button type="button" class="toggle-btn" data-cycle="ANNUAL" aria-pressed="false">Tahunan (Hemat 17%)</button>
+          </div>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="sheet plan-sheet" data-reveal="0" aria-labelledby="plan-free-title">
+            <div class="plan-top">
+              <h3 id="plan-free-title" class="plan-name">Gratis</h3>
+              <span class="plan-pill">Mulai cepat</span>
+            </div>
+            <div class="plan-price-row">
+              <span class="plan-price mono">Rp 0</span>
+              <span class="plan-period">/ selamanya</span>
+            </div>
+            <p class="plan-note">Untuk 1 acara komunitas hingga 100 peserta.</p>
+            <ul class="plan-features">
+              <li><span class="feat-mark" aria-hidden="true">✓</span><span>1 seminar aktif, maks. 100 peserta</span></li>
+              <li><span class="feat-mark" aria-hidden="true">✓</span><span>QR dinamis 10 detik, GPS, Device Binding</span></li>
+              <li><span class="feat-mark" aria-hidden="true">✓</span><span>WhatsApp mode Sandbox</span></li>
+              <li><span class="feat-mark" aria-hidden="true">✓</span><span>E-Sertifikat dengan watermark Presensio</span></li>
+              <li><span class="feat-mark" aria-hidden="true">✓</span><span>Persetujuan &amp; hapus data UU PDP</span></li>
+            </ul>
+            <a class="btn btn-stock btn-block" href="/organizer/register?plan=FREE">Mulai Gratis</a>
+          </article>
+
+          <article class="sheet plan-sheet is-featured" data-reveal="1" aria-labelledby="plan-premium-title">
+            <div class="plan-top">
+              <h3 id="plan-premium-title" class="plan-name">Premium</h3>
+              <span class="plan-pill is-premium">Rekomendasi</span>
+            </div>
+            <div class="plan-price-row">
+              <span class="plan-price mono" id="premium-price-display">Rp 149.000</span>
+              <span class="plan-period" id="premium-period-display">/ bulan</span>
+            </div>
+            <p class="plan-note" id="premium-saving-note">Fleksibel bulanan, atau Rp 1.490.000/tahun (hemat 17%).</p>
+            <ul class="plan-features">
+              <li><span class="feat-mark" aria-hidden="true">✓</span><span>Seminar &amp; kuota peserta tanpa batas</span></li>
+              <li><span class="feat-mark" aria-hidden="true">✓</span><span>WA Gateway Live &amp; OTP SMTP</span></li>
+              <li><span class="feat-mark" aria-hidden="true">✓</span><span>Selfie check-in &amp; Import Excel undangan</span></li>
+              <li><span class="feat-mark" aria-hidden="true">✓</span><span>Smart OCR Nota &amp; Generator AI LPJ</span></li>
+              <li><span class="feat-mark" aria-hidden="true">✓</span><span>Logo &amp; tanda tangan sendiri tanpa watermark</span></li>
+              <li><span class="feat-mark" aria-hidden="true">✓</span><span>Multi-admin Owner &amp; Panitia (maks. 25 akun)</span></li>
+            </ul>
+            <a class="btn btn-primary btn-block" id="btn-choose-premium" href="/organizer/register?plan=PREMIUM">Pilih Premium</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPARISON MATRIX -->
+    <section class="section-band is-cotton" aria-labelledby="compare-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="compare-heading" class="section-heading">Perbandingan fitur.</h2>
+        </div>
+
+        <div class="sheet compare-wrap" data-reveal="0">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Fitur</th>
+                <th>Gratis</th>
+                <th>Premium</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Seminar aktif &amp; kuota</td>
+                <td>1 seminar, maks. 100 peserta</td>
+                <td>Tanpa batas</td>
+              </tr>
+              <tr>
+                <td>Tim Owner &amp; Panitia</td>
+                <td>1 akun Owner</td>
+                <td>Hingga 25 akun</td>
+              </tr>
+              <tr>
+                <td>WhatsApp &amp; OTP SMTP</td>
+                <td>WA Sandbox</td>
+                <td>WA Live &amp; SMTP OTP</td>
+              </tr>
+              <tr>
+                <td>Selfie, Import Excel, AI LPJ</td>
+                <td>Terkunci</td>
+                <td>Aktif penuh</td>
+              </tr>
+              <tr>
+                <td>Branding E-Sertifikat</td>
+                <td>Watermark Presensio</td>
+                <td>Logo &amp; tanda tangan sendiri</td>
+              </tr>
+              <tr>
+                <td>Kepatuhan UU PDP</td>
+                <td>Persetujuan &amp; hapus data</td>
+                <td>Retensi kustom &amp; anonimisasi</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq-section" class="section-band" aria-labelledby="faq-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="faq-heading" class="section-heading">Pertanyaan umum.</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" data-reveal="0" open>
+            <summary>Apakah data antar organisasi terpisah?</summary>
+            <p class="faq-answer">Ya. Seminar, peserta, log audit, dan notifikasi dipisahkan per tenant di database.</p>
+          </details>
+
+          <details class="faq-item" data-reveal="1">
+            <summary>Apa perbedaan peran Owner dan Panitia?</summary>
+            <p class="faq-answer">Owner mengelola tim, billing, pengaturan organisasi, dan hapus data UU PDP. Panitia menjalankan check-in dan proyektor QR.</p>
+          </details>
+
+          <details class="faq-item" data-reveal="2">
+            <summary>Bagaimana penghapusan data peserta sesuai UU PDP?</summary>
+            <p class="faq-answer">Owner menetapkan masa simpan 7 sampai 365 hari dan dapat menganonimisasi atau menghapus data peserta kapan saja pasca acara.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLOSING CTA BAND (Hallmark Gate 85) -->
+    <section class="closing-cta-band" aria-labelledby="closing-cta-heading">
+      <div class="container closing-cta-inner">
+        <div>
+          <h2 id="closing-cta-heading" class="closing-cta-title">Jalankan seminar bebas titip absen.</h2>
+          <p class="closing-cta-copy">Buat akun organisasi gratis atau baca panduan singkat panitia.</p>
+        </div>
+        <div class="closing-cta-actions">
+          <a class="btn btn-board-primary" href="/organizer/register">Daftar Gratis</a>
+          <a class="btn btn-board-secondary" href="/panduan">Panduan Panitia</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mkt-footer">
+    <div class="container footer-inner">
+      <div>
+        <a class="brand-link" href="/">
+          <svg class="brand-mark" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+            <path class="mark-primary" d="M 28 86 V 48 C 28 36 36 28 48 28 H 86 V 54 H 54 V 86 Z" />
+            <path class="mark-primary" d="M 228 170 V 208 C 228 220 220 228 208 228 H 170 V 202 H 202 V 170 Z" />
+            <path class="mark-primary" d="M 54 128 L 80 102 L 116 138 L 90 164 Z" />
+            <path class="mark-accent" d="M 102 176 L 196 82 L 222 108 L 128 202 Z" />
+          </svg>
+          <span class="brand-name">Presensio</span>
+        </a>
+        <p class="footer-copy">Presensi seminar anti-joki dengan QR dinamis 10 detik, GPS geofencing, dan kepatuhan UU PDP No. 27/2022.</p>
+      </div>
+
+      <nav class="footer-links" aria-label="Tautan Footer">
+        <a href="/events">Portal Peserta</a>
+        <a href="/panduan">Panduan Panitia</a>
+        <a href="/verify">Verifikasi Sertifikat</a>
+        <a href="/contact">Kontak &amp; Bantuan</a>
+        <a href="/#paket-harga">Harga</a>
+        <a href="/privacy">Kebijakan Privasi</a>
+        <a href="/terms">Syarat Layanan</a>
+        <a class="footer-social-link" href="https://www.instagram.com/presensio.id/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Resmi Presensio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span>@presensio.id</span>
+        </a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/marketing.js?v=prem6" type="module"></script>
+</body>
+</html>

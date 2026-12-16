@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daftar &amp; Masuk Penyelenggara: Presensio</title>
+  <meta name="description" content="Buat akun organisasi multi-tenant Presensio atau masuk sebagai Owner dan Panitia untuk mengelola seminar dan paket langganan." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marketing.css?v=prem8" />
+</head>
+<body>
+  <header class="mkt-nav">
+    <div class="container mkt-nav-inner">
+      <a class="brand-link" href="/" aria-label="Presensio">
+        <svg class="brand-mark" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+          <path class="mark-primary" d="M 28 86 V 48 C 28 36 36 28 48 28 H 86 V 54 H 54 V 86 Z" />
+          <path class="mark-primary" d="M 228 170 V 208 C 228 220 220 228 208 228 H 170 V 202 H 202 V 170 Z" />
+          <path class="mark-primary" d="M 54 128 L 80 102 L 116 138 L 90 164 Z" />
+          <path class="mark-accent" d="M 102 176 L 196 82 L 222 108 L 128 202 Z" />
+        </svg>
+        <span class="brand-name">Presensio</span>
+      </a>
+
+      <nav class="mkt-links" aria-label="Navigasi">
+        <a class="mkt-link" href="/">Beranda</a>
+        <a class="mkt-link" href="/#paket-harga">Harga</a>
+        <a class="mkt-link" href="/events">Portal Peserta</a>
+        <a class="mkt-link" href="/verify">Verifikasi</a>
+        <a class="mkt-link" href="/contact">Kontak</a>
+      </nav>
+
+      <div class="mkt-actions">
+        <a class="btn btn-stock btn-compact" href="/organizer/login">Masuk</a>
+        <a class="btn btn-primary btn-compact" href="/organizer/register">Mulai Gratis</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="site-main auth-shell">
+    <div class="container auth-grid">
+      <aside class="auth-aside" aria-label="Ringkasan Akun Organisasi">
+        <h1 class="auth-aside-title">Ruang kerja terpisah untuk organisasi Anda.</h1>
+        <p class="auth-aside-copy">Setiap pendaftaran membuat organisasi baru lengkap dengan isolasi data peserta, kontrol peran Owner dan Panitia, serta pengaturan retensi UU PDP.</p>
+        <ul class="auth-checklist">
+          <li>Gratis selamanya untuk 1 seminar aktif (maks. 100 peserta)</li>
+          <li>Upgrade kapan saja ke Premium untuk WA Live, OTP SMTP, Selfie, &amp; AI LPJ</li>
+          <li>Autentikasi sesi ter-hash menggunakan cookie HttpOnly SameSite=Strict</li>
+          <li>Kepatuhan penuh UU PDP No. 27/2022 dengan penghapusan data pasca acara</li>
+        </ul>
+      </aside>
+
+      <section class="sheet" aria-labelledby="auth-form-heading">
+        <div class="auth-tabs" role="tablist" aria-label="Mode Autentikasi Penyelenggara">
+          <button type="button" class="auth-tab active" id="tab-register" role="tab" aria-selected="true">Daftar Organisasi</button>
+          <button type="button" class="auth-tab" id="tab-login" role="tab" aria-selected="false">Masuk Penyelenggara</button>
+        </div>
+
+        <h2 id="auth-form-heading" class="section-heading">Buat akun organisasi baru</h2>
+        <div id="auth-alert" class="alert" hidden role="alert" aria-live="polite"></div>
+
+        <!-- REGISTER FORM -->
+        <form id="org-register-form" novalidate>
+          <div class="field-group">
+            <label for="reg-org-name" class="field-label">Nama organisasi / instansi <span class="req" aria-hidden="true">*</span></label>
+            <input id="reg-org-name" name="org_name" type="text" class="field-input" placeholder="Contoh: BEM Fakultas Teknik atau PT Edukasi Nusantara" required minlength="3" maxlength="100" />
+            <p class="field-error" id="err-org_name"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="reg-full-name" class="field-label">Nama lengkap Owner <span class="req" aria-hidden="true">*</span></label>
+            <input id="reg-full-name" name="full_name" type="text" class="field-input" placeholder="Nama penanggung jawab utama" autocomplete="name" required minlength="3" maxlength="100" />
+            <p class="field-error" id="err-full_name"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="reg-email" class="field-label">Email organisasi <span class="req" aria-hidden="true">*</span></label>
+            <input id="reg-email" name="email" type="email" class="field-input" placeholder="panitia@organisasi.ac.id" autocomplete="email" required />
+            <p class="field-error" id="err-email"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="reg-password" class="field-label">Kata sandi <span class="req" aria-hidden="true">*</span></label>
+            <input id="reg-password" name="password" type="password" class="field-input" placeholder="Minimal 8 karakter" autocomplete="new-password" required minlength="8" />
+            <p class="field-error" id="err-password"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="reg-plan" class="field-label">Paket awal</label>
+            <select id="reg-plan" name="plan" class="field-input">
+              <option value="FREE">Gratis (1 seminar aktif, maks. 100 peserta)</option>
+              <option value="PREMIUM">Premium (aktivasi Rp 149.000/bulan setelah daftar)</option>
+            </select>
+          </div>
+
+          <label class="consent-row">
+            <input id="reg-pdp-consent" type="checkbox" required />
+            <span>Saya bertindak sebagai Pengendali Data organisasi dan menyetujui <a href="/privacy" target="_blank" rel="noopener">Kebijakan Privasi (UU PDP No. 27/2022)</a> serta <a href="/terms" target="_blank" rel="noopener">Syarat Layanan</a> Presensio.</span>
+          </label>
+          <p class="field-error" id="err-pdp_consent"></p>
+
+          <button type="submit" id="btn-org-register" class="btn btn-primary btn-block">Buat Akun Organisasi</button>
+        </form>
+
+        <!-- LOGIN FORM -->
+        <form id="org-login-form" hidden novalidate>
+          <div class="field-group">
+            <label for="login-identifier" class="field-label">Email atau username penyelenggara <span class="req" aria-hidden="true">*</span></label>
+            <input id="login-identifier" name="email" type="text" class="field-input" placeholder="panitia@organisasi.ac.id" autocomplete="username" required />
+          </div>
+
+          <div class="field-group">
+            <label for="login-password" class="field-label">Kata sandi <span class="req" aria-hidden="true">*</span></label>
+            <input id="login-password" name="password" type="password" class="field-input" placeholder="Masukkan kata sandi" autocomplete="current-password" required />
+          </div>
+
+          <div class="auth-forgot-link-row">
+            <button type="button" class="auth-text-btn" id="btn-toggle-forgot">Lupa kata sandi?</button>
+          </div>
+
+          <button type="submit" id="btn-org-login" class="btn btn-primary btn-block">Masuk ke Dashboard</button>
+        </form>
+
+        <!-- FORGOT / RESET PASSWORD PANEL -->
+        <div id="forgot-reset-panel" class="auth-reset-panel" hidden>
+          <h3 class="auth-reset-title">Atur Ulang Kata Sandi Penyelenggara</h3>
+          <p class="auth-reset-sub">Masukkan email terdaftar untuk meminta token reset (berlaku 15 menit), lalu masukkan kata sandi baru Anda.</p>
+
+          <form id="forgot-request-form" novalidate>
+            <div class="field-group">
+              <label for="forgot-email" class="field-label">Email organisasi terdaftar</label>
+              <input id="forgot-email" type="email" class="field-input" placeholder="panitia@organisasi.ac.id" autocomplete="email" required />
+            </div>
+            <button type="submit" id="btn-req-reset" class="btn btn-stock btn-block">Kirim Token Reset</button>
+          </form>
+
+          <form id="reset-confirm-form" style="margin-top:var(--space-md);" novalidate>
+            <div class="field-group">
+              <label for="reset-token-input" class="field-label">Token reset kata sandi</label>
+              <input id="reset-token-input" type="text" class="field-input mono" placeholder="RST-..." required />
+            </div>
+            <div class="field-group">
+              <label for="reset-new-password" class="field-label">Kata sandi baru (min. 8 karakter)</label>
+              <input id="reset-new-password" type="password" class="field-input" placeholder="Minimal 8 karakter" autocomplete="new-password" required minlength="8" />
+            </div>
+            <button type="submit" id="btn-confirm-reset" class="btn btn-primary btn-block">Simpan Kata Sandi Baru</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="mkt-footer">
+    <div class="container footer-inner">
+      <p class="footer-copy">Presensio Multi-Tenant Organizer Portal.</p>
+      <nav class="footer-links" aria-label="Tautan Legal">
+        <a href="/">Beranda</a>
+        <a href="/events">Portal Peserta</a>
+        <a href="/verify">Verifikasi Sertifikat</a>
+        <a href="/contact">Kontak &amp; Bantuan</a>
+        <a href="/privacy">Kebijakan Privasi</a>
+        <a href="/terms">Syarat Layanan</a>
+        <a class="footer-social-link" href="https://www.instagram.com/presensio.id/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Resmi Presensio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span>@presensio.id</span>
+        </a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/auth.js?v=prem8" type="module"></script>
+</body>
+</html>

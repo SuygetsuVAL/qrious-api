@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presensio Penyelenggara: Dashboard Monitoring &amp; Proyektor QR</title>
+  <meta name="description" content="Portal desktop penyelenggara Presensio untuk mengelola seminar, memantau check-in real-time, memindai QR peserta, Smart OCR nota, dan menyusun draft AI LPJ." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin.css?v=prem8" />
+</head>
+<body>
+  <!-- UNIFIED ORGANIZER LOGIN VIEW (IDENTICAL DESIGN TO /organizer/login) -->
+  <div id="admin-login-view" class="login-page-wrap">
+    <header class="admin-navbar">
+      <div class="container navbar-inner">
+        <a class="admin-brand-link" href="/" aria-label="Presensio Beranda">
+          <svg class="brand-mark" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+            <path class="mark-primary" d="M 28 86 V 48 C 28 36 36 28 48 28 H 86 V 54 H 54 V 86 Z" />
+            <path class="mark-primary" d="M 228 170 V 208 C 228 220 220 228 208 228 H 170 V 202 H 202 V 170 Z" />
+            <path class="mark-primary" d="M 54 128 L 80 102 L 116 138 L 90 164 Z" />
+            <path class="mark-accent" d="M 102 176 L 196 82 L 222 108 L 128 202 Z" />
+          </svg>
+          <span class="brand-name">Presensio</span>
+        </a>
+
+        <nav class="admin-nav" aria-label="Navigasi Publik">
+          <a class="nav-tab nav-link-tab" href="/">Beranda</a>
+          <a class="nav-tab nav-link-tab" href="/#paket-harga">Harga</a>
+          <a class="nav-tab nav-link-tab" href="/events">Portal Peserta</a>
+          <a class="nav-tab nav-link-tab" href="/verify">Verifikasi</a>
+          <a class="nav-tab nav-link-tab" href="/contact">Kontak</a>
+        </nav>
+
+        <div class="navbar-actions">
+          <a class="btn btn-stock btn-compact" href="/organizer/login">Masuk</a>
+          <a class="btn btn-primary btn-compact" href="/organizer/register">Mulai Gratis</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="login-shell">
+      <div class="container login-auth-grid">
+        <aside class="login-aside" aria-label="Ringkasan Akun Organisasi">
+          <h1 class="login-aside-title">Ruang kerja terpisah untuk organisasi Anda.</h1>
+          <p class="login-aside-copy">Kelola jadwal seminar, tampilkan proyektor QR dinamis 10 detik, pantau check-in real-time, dan jaga kepatuhan retensi data UU PDP.</p>
+          <ul class="login-checklist">
+            <li>Gratis selamanya untuk 1 seminar aktif (maks. 100 peserta)</li>
+            <li>Upgrade kapan saja ke Premium untuk WA Live, OTP SMTP, Selfie, &amp; AI LPJ</li>
+            <li>Autentikasi sesi ter-hash menggunakan cookie HttpOnly SameSite=Strict</li>
+            <li>Kepatuhan penuh UU PDP No. 27/2022 dengan penghapusan data pasca acara</li>
+          </ul>
+        </aside>
+
+        <section class="sheet login-card" aria-labelledby="login-heading">
+          <div class="login-mode-tabs" aria-label="Mode Autentikasi Penyelenggara">
+            <a class="login-mode-tab" href="/organizer/register">Daftar Organisasi</a>
+            <span class="login-mode-tab active" aria-current="page">Masuk Penyelenggara</span>
+          </div>
+
+          <h2 id="login-heading" class="login-title">Masuk ke dashboard penyelenggara</h2>
+
+          <div id="login-error" class="alert alert-error" hidden role="alert"></div>
+
+          <form id="admin-login-form" novalidate>
+            <div class="field-group">
+              <label for="login-username" class="field-label">Email atau username penyelenggara <span class="req" aria-hidden="true">*</span></label>
+              <input id="login-username" name="username" type="text" class="field-input" placeholder="panitia@organisasi.ac.id" autocomplete="username" required />
+            </div>
+            <div class="field-group">
+              <label for="login-password" class="field-label">Kata sandi <span class="req" aria-hidden="true">*</span></label>
+              <input id="login-password" name="password" type="password" class="field-input" placeholder="Masukkan kata sandi" autocomplete="current-password" required />
+            </div>
+            <div class="auth-forgot-row">
+              <a class="auth-forgot-link" href="/organizer/login?forgot=1">Lupa kata sandi?</a>
+            </div>
+            <button type="submit" id="btn-admin-login" class="btn btn-primary btn-block">Masuk ke Dashboard</button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <footer class="login-footer">
+      <div class="container login-footer-inner">
+        <p class="login-footer-copy">Presensio Multi-Tenant Organizer Portal.</p>
+        <nav class="login-footer-links" aria-label="Tautan Legal">
+          <a href="/">Beranda</a>
+          <a href="/events">Portal Peserta</a>
+          <a href="/verify">Verifikasi Sertifikat</a>
+          <a href="/contact">Kontak &amp; Bantuan</a>
+          <a href="/privacy">Kebijakan Privasi</a>
+          <a href="/terms">Syarat Layanan</a>
+          <a class="login-social-link" href="https://www.instagram.com/presensio.id/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Resmi Presensio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+            </svg>
+            <span>@presensio.id</span>
+          </a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+  <!-- AUTHENTICATED DESKTOP ADMIN PORTAL -->
+  <div id="admin-app-shell" hidden>
+    <header class="admin-navbar">
+      <div class="container navbar-inner">
+        <div class="brand-row">
+          <a class="admin-brand-link" href="/" title="Buka Beranda Presensio">
+            <svg class="brand-mark" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+              <path class="mark-primary" d="M 28 86 V 48 C 28 36 36 28 48 28 H 86 V 54 H 54 V 86 Z" />
+              <path class="mark-primary" d="M 228 170 V 208 C 228 220 220 228 208 228 H 170 V 202 H 202 V 170 Z" />
+              <path class="mark-primary" d="M 54 128 L 80 102 L 116 138 L 90 164 Z" />
+              <path class="mark-accent" d="M 102 176 L 196 82 L 222 108 L 128 202 Z" />
+            </svg>
+            <span class="brand-name">Presensio</span>
+          </a>
+          <a id="admin-org-pill" class="status-tag admin-org-link" href="/events" target="_blank" rel="noopener" title="Buka Portal Publik Organisasi">Organisasi</a>
+        </div>
+
+        <nav class="admin-nav" aria-label="Menu Penyelenggara">
+          <button type="button" class="nav-tab active" data-admin-view="dashboard">Dashboard</button>
+          <button type="button" class="nav-tab" data-admin-view="scanner">Scanner Panitia</button>
+          <button type="button" class="nav-tab" data-admin-view="participants">Data Peserta</button>
+          <button type="button" class="nav-tab" data-admin-view="inquiries">Kotak Masuk <span id="nav-inquiries-badge" class="nav-count-badge mono" hidden>0</span></button>
+          <button type="button" class="nav-tab" data-admin-view="settings">Pengaturan</button>
+          <button type="button" class="nav-tab" data-admin-view="billing">Paket &amp; Billing</button>
+          <button type="button" class="nav-tab" id="nav-open-projector">Proyektor QR</button>
+        </nav>
+
+        <div class="navbar-actions">
+          <button type="button" class="btn btn-primary btn-compact" id="btn-open-create">Tambah Seminar</button>
+          <button type="button" class="btn btn-stock btn-compact" id="btn-admin-logout">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="admin-toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+    <main class="container admin-main">
+      <!-- VIEW A: DASHBOARD PENYELENGGARA -->
+      <section id="view-dashboard" class="admin-view active" aria-labelledby="dash-heading">
+        <div class="section-head">
+          <div>
+            <h1 id="dash-heading" class="page-title">Dashboard Penyelenggara</h1>
+            <p class="page-sub">Pantau kehadiran peserta secara real-time, kelola jadwal seminar, dan tampilkan QR dinamis proyektor.</p>
+          </div>
+          <div class="live-controls">
+            <span id="realtime-sync-pill" class="status-tag is-open" role="status" aria-atomic="true">Real-Time aktif</span>
+            <button type="button" id="btn-toggle-live-pause" class="btn btn-stock btn-compact" aria-pressed="false">Jeda Rotasi</button>
+          </div>
+        </div>
+
+        <div id="kpi-grid" class="sheet kpi-ledger" aria-live="polite"></div>
+        <div id="dashboard-progress-wrap" class="sheet progress-strip" aria-live="polite"></div>
+
+        <!-- ANALITIK KEHADIRAN CUSTOM SVG (BULLET PROGRESS & VELOCITY TIMELINE) -->
+        <section class="analytics-grid" id="dashboard-analytics-grid" aria-label="Analitik Kehadiran Seminar">
+          <div class="sheet analytics-sheet">
+            <div class="analytics-head">
+              <div>
+                <h2 class="analytics-title">Progres Kehadiran vs Kuota</h2>
+                <p class="analytics-sub">Perbandingan peserta hadir, pendaftar, dan batas kuota tiap seminar.</p>
+              </div>
+              <span class="status-tag mono" id="analytics-bullet-badge">0 seminar</span>
+            </div>
+            <div id="analytics-bullet-body" class="bullet-chart-list"></div>
+            <div class="velocity-legend" aria-hidden="true">
+              <span><span class="legend-swatch is-hadir"></span>Hadir</span>
+              <span><span class="legend-swatch is-reg"></span>Terdaftar</span>
+              <span><span class="legend-swatch is-quota"></span>Kapasitas Kuota</span>
+            </div>
+          </div>
+
+          <div class="sheet analytics-sheet">
+            <div class="analytics-head">
+              <div>
+                <h2 class="analytics-title">Laju Check-In Peserta (Velocity)</h2>
+                <p class="analytics-sub" id="analytics-velocity-summary">Distribusi jam kedatangan peserta terverifikasi QR dan GPS.</p>
+              </div>
+              <span class="status-tag mono" id="analytics-velocity-badge">0 check-in</span>
+            </div>
+            <div id="analytics-velocity-body" class="velocity-chart-wrap"></div>
+          </div>
+        </section>
+
+        <div class="dashboard-split">
+          <div id="admin-seminar-list" class="seminar-stack"></div>
+
+          <aside class="projector-panel" id="projector-panel" aria-label="Proyektor QR Dinamis">
+            <div class="projector-header">Proyektor QR Sesi</div>
+            <div class="projector-body" id="projector-body"></div>
+          </aside>
+        </div>
+
+        <!-- US-05 + WBS 3.1: WHATSAPP GATEWAY & E-SERTIFIKAT OTOMATIS -->
+        <section class="sheet wa-panel" id="wa-readiness-panel" aria-labelledby="wa-panel-heading">
+          <div class="table-head-row">
+            <div>
+              <h2 id="wa-panel-heading">WhatsApp Gateway &amp; E-Sertifikat Otomatis (US-05)</h2>
+              <p class="page-sub">E-Sertifikat dinamis otomatis dikirim via WhatsApp pasca check-in. Pantau status terkirim/gagal dan kirim ulang langsung dari panel ini.</p>
+            </div>
+            <span id="wa-mode-badge" class="status-tag">Memeriksa…</span>
+          </div>
+
+          <div class="wa-metrics-row" id="wa-metrics-row"></div>
+
+          <form id="wa-test-form" class="wa-test-form" novalidate>
+            <div class="field-group">
+              <label for="wa-test-phone" class="field-label">Nomor WhatsApp tujuan</label>
+              <input id="wa-test-phone" type="tel" class="field-input mono" placeholder="081234567890" value="081234567890" required />
+            </div>
+            <div class="field-group">
+              <label for="wa-test-message" class="field-label">Pesan uji notifikasi</label>
+              <input id="wa-test-message" type="text" class="field-input" value="[Presensio] Uji kesiapan WA Gateway API: E-Tiket dan E-Sertifikat siap dikirim." required />
+            </div>
+            <div class="field-group wa-submit-cell">
+              <button type="submit" id="btn-wa-test-send" class="btn btn-primary btn-block">Uji Kirim WA</button>
+            </div>
+          </form>
+
+          <div id="wa-test-alert" class="alert" hidden role="status" aria-live="polite"></div>
+
+          <div class="wa-log-head">
+            <h3>Log Status Pengiriman WhatsApp &amp; E-Sertifikat</h3>
+            <span class="cell-sub">Klik Lihat untuk pratinjau e-sertifikat dinamis atau Kirim Ulang jika pengiriman gagal.</span>
+          </div>
+          <ul id="wa-log-list" class="wa-log-list"></ul>
+        </section>
+
+        <!-- PANEL MONITORING OTP & TAUTAN UNDANGAN (KODE HANYA TAMPIL SAAT DEMO_MODE=1) -->
+        <section class="sheet otp-sim-panel" id="otp-sim-panel" aria-labelledby="otp-panel-heading">
+          <div class="table-head-row">
+            <div>
+              <h2 id="otp-panel-heading">Log Verifikasi OTP &amp; Undangan</h2>
+              <p class="page-sub" id="otp-panel-sub">Memantau status verifikasi OTP &amp; klaim tautan sekali pakai. Pada mode produksi, kode OTP dan tautan asli dirahasiakan dari panitia.</p>
+            </div>
+            <div class="inline-actions">
+              <span id="otp-mode-badge" class="status-tag is-open">Mode Produksi Aman</span>
+              <button type="button" id="btn-refresh-otp-logs" class="btn btn-stock btn-compact">Segarkan Log</button>
+            </div>
+          </div>
+
+          <div class="otp-split-grid">
+            <div>
+              <div class="wa-log-head" style="margin-top:0;padding-top:0;border-top:0;">
+                <h3>Kode OTP Verifikasi Terbaru</h3>
+                <span class="cell-sub">Berlaku 5 menit</span>
+              </div>
+              <ul id="otp-log-list" class="wa-log-list">
+                <li class="feed-empty">Belum ada permintaan kode OTP.</li>
+              </ul>
+            </div>
+
+            <div>
+              <div class="wa-log-head" style="margin-top:0;padding-top:0;border-top:0;">
+                <h3>Tautan Login Sekali Pakai (Mode Undangan)</h3>
+                <span class="cell-sub">Hangus setelah 1x klaim</span>
+              </div>
+              <ul id="invite-link-list" class="wa-log-list">
+                <li class="feed-empty">Belum ada peserta undangan yang diimpor.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- VIEW B: FORM PEMBUATAN / EDIT SEMINAR -->
+      <section id="view-form" class="admin-view" hidden aria-labelledby="seminar-form-heading">
+        <button type="button" class="back-link" id="btn-back-from-form">Kembali ke Dashboard</button>
+        <h1 class="page-title" id="seminar-form-heading">Form Pembuatan Seminar</h1>
+        <p class="page-sub">Lengkapi detail seminar di bawah ini. Kode sesi QR dibuat otomatis jika kolom dikosongkan.</p>
+
+        <form id="seminar-form" class="sheet form-card" novalidate>
+          <input type="hidden" id="sem-id" />
+          <div id="seminar-form-error" class="alert alert-error" hidden role="alert"></div>
+
+          <div class="form-grid-2">
+            <div class="field-group span-2-md">
+              <label for="sem-title" class="field-label">Nama seminar *</label>
+              <input id="sem-title" type="text" class="field-input" placeholder="Contoh: Seminar Nasional Rekayasa Perangkat Lunak" required />
+            </div>
+            <div class="field-group">
+              <label for="sem-category" class="field-label">Kategori *</label>
+              <input id="sem-category" type="text" class="field-input" placeholder="Seminar Nasional, Lokakarya, atau Demo Day" required />
+            </div>
+            <div class="field-group">
+              <label for="sem-code" class="field-label">Kode sesi QR (opsional)</label>
+              <input id="sem-code" type="text" class="field-input mono" placeholder="Kosongkan untuk generate otomatis" />
+            </div>
+            <div class="field-group span-2-md">
+              <label for="sem-date-picker" class="field-label">Tanggal dan jam pelaksanaan *</label>
+              <div class="datetime-picker-row">
+                <input id="sem-date-picker" type="date" class="field-input" aria-label="Tanggal Seminar" required />
+                <input id="sem-time-picker" type="time" class="field-input" aria-label="Jam Mulai Seminar" required />
+                <select id="sem-tz-picker" class="field-input tz-select" aria-label="Zona Waktu">
+                  <option value="WIB">WIB</option>
+                  <option value="WITA">WITA</option>
+                  <option value="WIT">WIT</option>
+                </select>
+              </div>
+              <div id="sem-date-preview" class="picker-preview">Jadwal tampil: belum dipilih</div>
+            </div>
+            <div class="field-group">
+              <label for="sem-location" class="field-label">Lokasi acara *</label>
+              <input id="sem-location" type="text" class="field-input" placeholder="Auditorium Utama Kampus" required />
+            </div>
+            <div class="field-group">
+              <label for="sem-speaker" class="field-label">Pembicara *</label>
+              <input id="sem-speaker" type="text" class="field-input" placeholder="Dr. Hendra Wijaya, M.Kom" required />
+            </div>
+            <div class="field-group">
+              <label for="sem-organizer" class="field-label">Penyelenggara *</label>
+              <input id="sem-organizer" type="text" class="field-input" placeholder="Himpunan Mahasiswa RPL" required />
+            </div>
+            <div class="field-group">
+              <label for="sem-quota" class="field-label">Kuota peserta *</label>
+              <input id="sem-quota" type="number" min="1" max="10000" class="field-input mono" value="200" required />
+            </div>
+            <div class="field-group">
+              <label for="sem-status" class="field-label">Status pendaftaran *</label>
+              <select id="sem-status" class="field-input">
+                <option value="OPEN">OPEN (Dibuka)</option>
+                <option value="SCHEDULED">SCHEDULED (Terjadwal)</option>
+                <option value="CLOSED">CLOSED (Ditutup)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="sem-lat" class="field-label">Latitude GPS (Geofence)</label>
+              <input id="sem-lat" type="number" step="0.000001" class="field-input mono" value="1.454700" required />
+            </div>
+            <div class="field-group">
+              <label for="sem-lng" class="field-label">Longitude GPS (Geofence)</label>
+              <input id="sem-lng" type="number" step="0.000001" class="field-input mono" value="102.150800" required />
+            </div>
+            <div class="field-group">
+              <label for="sem-radius" class="field-label">Radius area valid (meter)</label>
+              <input id="sem-radius" type="number" min="10" max="5000" class="field-input mono" value="100" required />
+            </div>
+            <div class="field-group wa-submit-cell">
+              <button type="button" id="btn-use-my-gps" class="btn btn-stock btn-block">Ambil GPS Lokasi Saya</button>
+            </div>
+
+            <!-- US-07: PENGATURAN ANTI-JOKI, MODE UNDANGAN & IDENTITAS FLEKSIBEL -->
+            <div class="field-group span-2 security-policy-box">
+              <div class="security-policy-head">
+                <strong>Pengaturan Anti-Joki, Mode Seminar &amp; Identitas (US-07)</strong>
+                <span class="cell-sub">Berlaku spesifik per seminar; Device Binding &amp; GPS Geofencing selalu aktif.</span>
+              </div>
+              <div class="form-grid-2" style="margin-top:var(--space-sm);">
+                <div class="field-group">
+                  <label for="sem-registration-mode" class="field-label">Mode pendaftaran seminar *</label>
+                  <select id="sem-registration-mode" class="field-input">
+                    <option value="OPEN">Terbuka / Publik (Form Mandiri)</option>
+                    <option value="INVITE_ONLY">Tertutup / Undangan (Import Excel/CSV, tutup publik)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="sem-identity-policy" class="field-label">Kebijakan Nomor Identitas (NIM/NIP/NIK/Anggota/Lainnya)</label>
+                  <select id="sem-identity-policy" class="field-input">
+                    <option value="REQUIRED">Wajib Diisi</option>
+                    <option value="OPTIONAL">Opsional (Boleh Kosong)</option>
+                    <option value="HIDDEN">Disembunyikan (Acara Umum)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="policy-toggle-row">
+                <label class="policy-check">
+                  <input id="sem-require-otp" type="checkbox" checked />
+                  <span><strong>Wajib Verifikasi OTP</strong> sebelum tiket QR terbit (Mode Terbuka)</span>
+                </label>
+                <label class="policy-check">
+                  <input id="sem-require-selfie" type="checkbox" />
+                  <span><strong>Wajib Foto Selfie saat Check-In</strong> (foto tampil di tabel Data Peserta)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field-group span-2">
+              <label for="sem-description" class="field-label">Deskripsi seminar *</label>
+              <textarea id="sem-description" rows="3" class="field-textarea" placeholder="Ringkasan topik, agenda, dan manfaat acara…" required></textarea>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <button type="submit" id="btn-save-seminar" class="btn btn-primary">Simpan Seminar</button>
+            <button type="button" id="btn-cancel-seminar" class="btn btn-stock">Batal</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIEW D: SCANNER CHECK-IN PANITIA -->
+      <section id="view-scanner" class="admin-view" hidden aria-labelledby="scanner-heading">
+        <div class="part-header">
+          <div>
+            <h1 id="scanner-heading" class="page-title">Scanner Check-In Panitia</h1>
+            <p class="page-sub">Pindai QR tiket peserta secara real-time dalam kurang dari 2 detik dengan tolak duplikat otomatis.</p>
+          </div>
+          <div class="part-controls">
+            <label for="scanner-seminar-filter" class="visually-hidden">Filter Seminar</label>
+            <select id="scanner-seminar-filter" class="field-input select-compact"></select>
+            <button type="button" class="btn btn-stock btn-compact" id="btn-panitia-sound" aria-pressed="true">Suara: Aktif</button>
+          </div>
+        </div>
+
+        <div class="scanner-split">
+          <div class="sheet scanner-cam-card" id="panitia-scanner-stage">
+            <div class="cam-viewport" id="panitia-cam-viewport">
+              <video id="panitia-camera-video" class="cam-video" poster="/camera-poster.svg" autoplay playsinline muted hidden></video>
+              <div class="cam-overlay">
+                <span class="cam-status-pill" id="panitia-cam-status" role="status" aria-live="polite">Kamera nonaktif, siap dipindai</span>
+                <div class="cam-reticle" aria-hidden="true">
+                  <span class="c-corner tl"></span>
+                  <span class="c-corner tr"></span>
+                  <span class="c-corner bl"></span>
+                  <span class="c-corner br"></span>
+                  <span class="c-laser"></span>
+                </div>
+                <p class="cam-hint">Mendukung Chrome, Safari Mobile (HTTPS), dan decoder lokal jsQR.</p>
+              </div>
+            </div>
+
+            <div class="cam-controls">
+              <button type="button" class="btn btn-primary btn-compact" id="btn-panitia-cam-toggle">Nyalakan Kamera</button>
+              <button type="button" class="btn btn-stock btn-compact" id="btn-panitia-upload-qr">Scan Gambar QR</button>
+              <input type="file" id="panitia-qr-file" accept="image/*" hidden />
+            </div>
+
+            <form id="panitia-checkin-form" class="manual-checkin-row" novalidate>
+              <label for="panitia-ticket-input" class="visually-hidden">Kode Tiket QR Peserta</label>
+              <input id="panitia-ticket-input" type="text" class="field-input mono" placeholder="Scan USB atau ketik kode tiket (mis. PRS-SEM26-XXXX)…" autocomplete="off" />
+              <button type="submit" class="btn btn-primary btn-compact" id="btn-panitia-checkin">Check-In</button>
+            </form>
+          </div>
+
+          <div class="scanner-side">
+            <div class="sheet result-card" id="panitia-scan-result" aria-live="polite">
+              <div class="result-placeholder">
+                <h2>Menunggu Pemindaian Tiket</h2>
+                <p>Arahkan QR tiket peserta ke kamera atau unggah gambar QR. Scan kedua untuk tiket yang sama otomatis ditolak.</p>
+              </div>
+            </div>
+
+            <div class="sheet feed-card">
+              <div class="table-head-row">
+                <h2>Riwayat Scan Sesi Ini</h2>
+                <span id="panitia-feed-count" class="status-tag mono">0 scan</span>
+              </div>
+              <ul id="panitia-scan-feed" class="scan-feed-list">
+                <li class="feed-empty">Belum ada pemindaian pada sesi ini.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW C: DETAIL SEMINAR & DATA PESERTA -->
+      <section id="view-participants" class="admin-view" hidden aria-labelledby="part-seminar-title">
+        <button type="button" class="back-link" id="btn-back-from-part">Kembali ke Dashboard</button>
+
+        <div class="part-header">
+          <div>
+            <h1 class="page-title" id="part-seminar-title">Data Peserta Seminar</h1>
+            <p class="page-sub" id="part-seminar-meta"></p>
+          </div>
+          <div class="part-controls">
+            <label for="part-seminar-select" class="visually-hidden">Pilih Seminar</label>
+            <select id="part-seminar-select" class="field-input select-compact"></select>
+            <button type="button" class="btn btn-stock btn-compact" id="btn-export-csv">Ekspor CSV</button>
+            <button type="button" class="btn btn-primary btn-compact" id="btn-export-excel">Ekspor Excel (.xls)</button>
+          </div>
+        </div>
+
+        <div id="part-kpi-grid" class="sheet kpi-ledger part-kpi-grid" aria-live="polite"></div>
+        <div id="part-progress-wrap" class="sheet progress-strip"></div>
+
+        <!-- US-07: PANEL IMPORT UNDANGAN EXCEL/CSV (MODE TERTUTUP) -->
+        <div class="sheet invite-import-card" id="invite-import-panel">
+          <div class="table-head-row">
+            <div>
+              <h2>Import Daftar Undangan Excel / CSV (US-07 Mode Tertutup)</h2>
+              <p class="page-sub">Unduh template resmi, isi daftar peserta undangan, lalu unggah untuk membuat tiket unik, tautan sekali pakai, &amp; OTP otomatis.</p>
+            </div>
+            <span id="part-mode-badge" class="status-tag">Mode: Terbuka</span>
+          </div>
+          <div class="import-actions-row">
+            <button type="button" class="btn btn-stock btn-compact" id="btn-dl-template-csv">Unduh Template CSV</button>
+            <button type="button" class="btn btn-stock btn-compact" id="btn-dl-template-xls">Unduh Template Excel (.xls)</button>
+            <button type="button" class="btn btn-primary btn-compact" id="btn-upload-invite-file">Upload Excel / CSV Undangan</button>
+            <input type="file" id="invite-import-file" accept=".csv,.xls,.xml,.tsv,.txt" hidden />
+            <label class="policy-check" style="margin-left:auto;">
+              <input id="chk-auto-invite-mode" type="checkbox" checked />
+              <span>Tutup pendaftaran publik (Mode Tertutup)</span>
+            </label>
+          </div>
+          <div id="invite-import-alert" class="alert" hidden role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="sheet table-card">
+          <div class="table-head-row">
+            <div>
+              <h2>Daftar Hadir &amp; Peserta Terdaftar</h2>
+              <div id="part-filter-meta" class="filter-meta-sub" role="status" aria-atomic="true">Menampilkan seluruh peserta seminar ini.</div>
+            </div>
+            <span id="part-summary-badge" class="status-tag mono"></span>
+          </div>
+
+          <div class="part-filter-bar" role="search" aria-label="Filter dan Pencarian Peserta">
+            <div class="part-search-wrap">
+              <label for="part-search-input" class="visually-hidden">Cari Nama, NIM/NIK, Instansi, atau Kode Tiket</label>
+              <input id="part-search-input" type="search" class="field-input" placeholder="Cari nama, NIM atau NIK, instansi, atau kode tiket…" autocomplete="off" />
+            </div>
+            <div class="status-filter-group" role="group" aria-label="Filter Status Kehadiran">
+              <button type="button" class="filter-pill active" data-status-filter="ALL">Semua</button>
+              <button type="button" class="filter-pill" data-status-filter="HADIR">Hadir</button>
+              <button type="button" class="filter-pill" data-status-filter="BELUM_HADIR">Belum Hadir</button>
+            </div>
+            <button type="button" class="btn btn-stock btn-compact" id="btn-part-reset-filter">Reset</button>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nama peserta</th>
+                  <th>Identitas &amp; instansi</th>
+                  <th>WhatsApp</th>
+                  <th>Kode tiket &amp; hash</th>
+                  <th>Jarak GPS</th>
+                  <th>Selfie</th>
+                  <th>Waktu scan</th>
+                  <th>Presensi</th>
+                  <th>Sertifikat</th>
+                </tr>
+              </thead>
+              <tbody id="participants-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="sheet table-card" id="audit-log-panel">
+          <div class="table-head-row">
+            <h2>Log Pelacakan Scan QR &amp; Geofencing</h2>
+            <span class="status-tag">Rotasi 10 detik, pelacakan GPS</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Kode tiket</th>
+                  <th>Status</th>
+                  <th>Jarak</th>
+                  <th>Keterangan pelacakan</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SMART OCR NOTA PENGELUARAN & GENERATOR AI LPJ -->
+        <div class="sheet ocr-expense-card" id="ocr-expense-panel">
+          <div class="table-head-row">
+            <div>
+              <h2>Smart OCR Nota Pengeluaran</h2>
+              <p class="page-sub">Unggah foto nota atau kuitansi agar vendor, rincian, dan total biaya (Rp) terekstrak otomatis ke AI LPJ.</p>
+            </div>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-stock btn-compact" id="btn-ocr-receipt">Scan Foto Nota</button>
+              <input type="file" id="ocr-receipt-file" accept="image/*" hidden />
+            </div>
+          </div>
+          <div id="ocr-receipt-status" class="alert" hidden role="status" aria-live="polite"></div>
+
+          <form id="expense-form" class="expense-grid" novalidate>
+            <input type="hidden" id="exp-raw-ocr" />
+            <div class="field-group">
+              <label for="exp-vendor" class="field-label">Toko / vendor *</label>
+              <input id="exp-vendor" type="text" class="field-input" placeholder="Contoh: Percetakan Kampus Jaya" required />
+            </div>
+            <div class="field-group">
+              <label for="exp-date" class="field-label">Tanggal nota *</label>
+              <input id="exp-date" type="text" class="field-input" placeholder="18 Des 2026" required />
+            </div>
+            <div class="field-group">
+              <label for="exp-amount" class="field-label">Total biaya (Rp) *</label>
+              <input id="exp-amount" type="number" min="0" class="field-input mono" placeholder="450000" required />
+            </div>
+            <div class="field-group span-2">
+              <label for="exp-summary" class="field-label">Rincian item nota *</label>
+              <input id="exp-summary" type="text" class="field-input" placeholder="Spanduk 3x1m, konsumsi 100 kotak, sertifikat" required />
+            </div>
+            <div class="field-group wa-submit-cell">
+              <button type="submit" class="btn btn-primary btn-block" id="btn-save-expense">Simpan Nota</button>
+            </div>
+          </form>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Vendor</th>
+                  <th>Rincian pengeluaran</th>
+                  <th>Nominal (Rp)</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="expenses-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- UU PDP No. 27/2022: RETENSI & HAPUS DATA PESERTA PASCA ACARA -->
+        <div class="sheet pdp-governance-card" id="pdp-governance-card">
+          <div class="table-head-row">
+            <div>
+              <h2>Kepatuhan UU PDP No. 27/2022 &amp; Retensi Data Peserta</h2>
+              <p class="page-sub" id="pdp-retention-summary">Masa simpan data pribadi peserta mengikuti kebijakan organisasi. Setelah acara dan LPJ selesai, Owner dapat menganonimisasi atau menghapus data sensitif peserta.</p>
+            </div>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-danger btn-compact" id="btn-open-pdp-purge">Hapus / Anonimisasi Data</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lpj-banner">
+          <div>
+            <h2>Generator Draft AI LPJ Penyelenggara</h2>
+            <p>Merangkum kehadiran, sebaran jenis identitas, audit anti-joki, serta total nota Smart OCR dalam satu dokumen siap pakai.</p>
+          </div>
+          <button type="button" class="btn btn-stock" id="btn-toggle-lpj">Tampilkan AI LPJ</button>
+        </div>
+
+        <div id="lpj-drawer" class="sheet lpj-card" hidden>
+          <div class="table-head-row">
+            <h2>Draft Laporan Pertanggungjawaban</h2>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-stock btn-compact" id="btn-regen-lpj">Generate Ulang</button>
+              <button type="button" class="btn btn-stock btn-compact" id="btn-copy-lpj">Salin Teks</button>
+              <button type="button" class="btn btn-primary btn-compact" id="btn-download-lpj">Unduh (.txt)</button>
+            </div>
+          </div>
+          <pre id="lpj-content" class="lpj-pre"></pre>
+        </div>
+      </section>
+
+      <!-- VIEW E: PENGATURAN ORGANISASI, BRANDING SERTIFIKAT & TIM (OWNER / PANITIA) -->
+      <section id="view-settings" class="admin-view" hidden aria-labelledby="settings-heading">
+        <div class="section-head">
+          <div>
+            <h1 id="settings-heading" class="page-title">Pengaturan Organisasi &amp; Tim</h1>
+            <p class="page-sub">Kelola identitas organisasi, retensi data UU PDP, branding e-sertifikat kustom, dan hak akses Owner serta Panitia.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:var(--space-xs);flex-wrap:wrap;">
+            <button type="button" id="btn-copy-org-portal" class="btn btn-stock btn-compact">Salin Portal Organisasi</button>
+            <span id="settings-role-badge" class="status-tag">Peran</span>
+          </div>
+        </div>
+
+        <div class="settings-split">
+          <div class="sheet">
+            <div class="table-head-row">
+              <div>
+                <h2>Profil Organisasi &amp; Retensi UU PDP</h2>
+                <p class="page-sub">Hanya Owner yang dapat mengubah profil organisasi dan branding e-sertifikat.</p>
+              </div>
+            </div>
+            <div id="org-settings-alert" class="alert" hidden role="status" aria-live="polite"></div>
+
+            <form id="org-settings-form" novalidate>
+              <div class="field-group">
+                <label for="org-name-input" class="field-label">Nama organisasi *</label>
+                <input id="org-name-input" type="text" class="field-input" required minlength="3" maxlength="100" />
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label for="org-retention-days" class="field-label">Masa retensi data peserta (hari, UU PDP)</label>
+                  <input id="org-retention-days" type="number" min="7" max="365" class="field-input mono" value="90" />
+                </div>
+                <div class="field-group">
+                  <label for="org-dpo-email" class="field-label">Email kontak privasi / DPO</label>
+                  <input id="org-dpo-email" type="email" class="field-input" placeholder="privasi@organisasi.ac.id" />
+                </div>
+              </div>
+
+              <div class="branding-divider">
+                <div class="table-head-row">
+                  <h3>Branding E-Sertifikat Kustom</h3>
+                  <span id="branding-plan-badge" class="status-tag">Premium</span>
+                </div>
+                <p class="page-sub">Paket Gratis mencantumkan watermark Presensio. Paket Premium bebas watermark dan mendukung logo serta tanda tangan organisasi sendiri.</p>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label for="org-signer-name" class="field-label">Nama penandatangan sertifikat</label>
+                  <input id="org-signer-name" type="text" class="field-input" placeholder="Contoh: Ketua Pelaksana Seminar" maxlength="100" />
+                </div>
+                <div class="field-group">
+                  <label for="org-signer-title" class="field-label">Jabatan penandatangan</label>
+                  <input id="org-signer-title" type="text" class="field-input" placeholder="Contoh: Ketua HIMA RPL" maxlength="100" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label for="org-logo-file" class="field-label">Logo organisasi (PNG/JPG/WEBP, maks. 400 KB)</label>
+                  <input id="org-logo-file" type="file" accept="image/png,image/jpeg,image/webp" class="field-input" />
+                  <div id="org-logo-preview-wrap" class="brand-upload-preview" hidden>
+                    <img id="org-logo-preview" src="/camera-poster.svg" alt="Pratinjau logo organisasi" />
+                    <button type="button" class="btn btn-stock btn-compact" id="btn-clear-org-logo">Hapus Logo</button>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="org-sig-file" class="field-label">Tanda tangan panitia (PNG/JPG/WEBP, maks. 400 KB)</label>
+                  <input id="org-sig-file" type="file" accept="image/png,image/jpeg,image/webp" class="field-input" />
+                  <div id="org-sig-preview-wrap" class="brand-upload-preview" hidden>
+                    <img id="org-sig-preview" src="/camera-poster.svg" alt="Pratinjau tanda tangan" />
+                    <button type="button" class="btn btn-stock btn-compact" id="btn-clear-org-sig">Hapus TTD</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="btn-save-org-settings">Simpan Pengaturan Organisasi</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="sheet">
+            <div class="table-head-row">
+              <div>
+                <h2>Tim Penyelenggara (Owner &amp; Panitia)</h2>
+                <p class="page-sub" id="team-limit-sub">Tambahkan akun Panitia untuk check-in dan operasional tanpa membuka akses billing atau hapus data.</p>
+              </div>
+              <span id="team-count-badge" class="status-tag mono">1 akun</span>
+            </div>
+
+            <div id="team-alert" class="alert" hidden role="status" aria-live="polite"></div>
+
+            <form id="team-add-form" novalidate>
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label for="team-full-name" class="field-label">Nama lengkap *</label>
+                  <input id="team-full-name" type="text" class="field-input" placeholder="Nama panitia" required />
+                </div>
+                <div class="field-group">
+                  <label for="team-role" class="field-label">Peran</label>
+                  <select id="team-role" class="field-input">
+                    <option value="PANITIA">Panitia (Operasional &amp; Scanner)</option>
+                    <option value="OWNER">Owner (Akses Penuh)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="team-email" class="field-label">Email login *</label>
+                  <input id="team-email" type="email" class="field-input" placeholder="staf@organisasi.ac.id" required />
+                </div>
+                <div class="field-group">
+                  <label for="team-password" class="field-label">Kata sandi awal (min. 8 karakter) *</label>
+                  <input id="team-password" type="password" class="field-input" placeholder="Minimal 8 karakter" required minlength="8" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-compact" id="btn-add-team-member">Tambah Anggota Tim</button>
+            </form>
+
+            <div class="table-scroll" style="margin-top:var(--space-md);">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nama &amp; email</th>
+                    <th>Peran</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="team-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="branding-divider">
+              <h3>Keamanan Akun &amp; Ganti Kata Sandi</h3>
+              <p class="page-sub" id="change-pass-sub">Ubah kata sandi akun penyelenggara yang sedang aktif secara berkala.</p>
+            </div>
+            <div id="change-pass-alert" class="alert" hidden role="status" aria-live="polite"></div>
+            <form id="change-password-form" novalidate>
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label for="chg-current-pass" class="field-label">Kata sandi saat ini *</label>
+                  <input id="chg-current-pass" type="password" class="field-input" autocomplete="current-password" required />
+                </div>
+                <div class="field-group">
+                  <label for="chg-new-pass" class="field-label">Kata sandi baru (min. 8 karakter) *</label>
+                  <input id="chg-new-pass" type="password" class="field-input" autocomplete="new-password" required minlength="8" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-stock btn-compact" id="btn-change-pass">Perbarui Kata Sandi</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW F: PAKET & BILLING (GRATIS VS PREMIUM) -->
+      <section id="view-billing" class="admin-view" hidden aria-labelledby="billing-heading">
+        <div class="section-head">
+          <div>
+            <h1 id="billing-heading" class="page-title">Paket &amp; Billing Organisasi</h1>
+            <p class="page-sub">Pantau pemakaian kuota aktif, upgrade ke Presensio Premium, dan lihat riwayat invoice langganan.</p>
+          </div>
+          <span id="billing-current-plan-pill" class="status-tag">Memuat…</span>
+        </div>
+
+        <div id="billing-alert" class="alert" hidden role="status" aria-live="polite"></div>
+
+        <div id="billing-usage-ledger" class="sheet kpi-ledger"></div>
+
+        <div class="billing-cards-grid">
+          <article class="sheet billing-plan-card" id="billing-card-free">
+            <div class="table-head-row">
+              <h2>Presensio Gratis</h2>
+              <span class="status-tag mono">Rp 0</span>
+            </div>
+            <p class="page-sub">1 seminar aktif, maksimal 100 peserta, WA Sandbox, dan e-sertifikat dengan watermark Presensio.</p>
+            <ul class="billing-feat-list">
+              <li>1 seminar aktif bersamaan</li>
+              <li>Maksimal 100 peserta per seminar</li>
+              <li>QR dinamis 10 detik, GPS, Device Binding</li>
+              <li>WhatsApp Sandbox &amp; watermark sertifikat</li>
+              <li>Persetujuan &amp; tombol hapus data UU PDP</li>
+            </ul>
+            <button type="button" class="btn btn-stock btn-block" id="btn-downgrade-free">Gunakan Paket Gratis</button>
+          </article>
+
+          <article class="sheet billing-plan-card is-premium-card" id="billing-card-premium">
+            <div class="table-head-row">
+              <h2>Presensio Premium</h2>
+              <span class="status-tag is-open mono" id="billing-premium-price-tag">Rp 149.000/bln</span>
+            </div>
+            <p class="page-sub">Seminar tanpa batas, WA Gateway live, OTP SMTP, selfie check-in, import Excel, AI LPJ, dan logo serta tanda tangan sendiri.</p>
+            <ul class="billing-feat-list">
+              <li>Seminar aktif &amp; kuota peserta tanpa batas</li>
+              <li>WhatsApp Gateway Live &amp; OTP SMTP Email</li>
+              <li>Selfie Check-In &amp; Import Excel/CSV Undangan</li>
+              <li>Smart OCR Nota &amp; Generator AI LPJ</li>
+              <li>Logo &amp; tanda tangan kustom bebas watermark</li>
+              <li>Multi-admin Owner &amp; Panitia (hingga 25 akun)</li>
+            </ul>
+
+            <div class="billing-upgrade-controls">
+              <div class="field-group" style="margin-bottom:var(--space-xs);">
+                <label for="billing-cycle-select" class="field-label">Siklus penagihan</label>
+                <select id="billing-cycle-select" class="field-input">
+                  <option value="MONTHLY">Bulanan (Rp 149.000 / bulan)</option>
+                  <option value="ANNUAL">Tahunan (Rp 1.490.000 / tahun, hemat 17%)</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primary btn-block" id="btn-upgrade-premium">Aktifkan Presensio Premium</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="sheet table-card">
+          <div class="table-head-row">
+            <h2>Riwayat Invoice Langganan</h2>
+            <a href="/pricing" class="btn btn-stock btn-compact" target="_blank" rel="noopener">Halaman Harga Publik</a>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nomor invoice</th>
+                  <th>Paket</th>
+                  <th>Siklus</th>
+                  <th>Nominal</th>
+                  <th>Status</th>
+                  <th>Tanggal</th>
+                </tr>
+              </thead>
+              <tbody id="billing-invoices-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW G: KOTAK MASUK KONTAK & PERMINTAAN PAKET KAMPUS (/contact) -->
+      <section id="view-inquiries" class="admin-view" hidden aria-labelledby="inquiries-heading">
+        <div class="section-head">
+          <div>
+            <h1 id="inquiries-heading" class="page-title">Kotak Masuk &amp; Penawaran Kampus</h1>
+            <p class="page-sub" id="inquiries-sub">Kelola tiket bantuan teknis, jadwal demo, dan pengajuan paket lisensi kampus dari halaman Kontak resmi.</p>
+          </div>
+          <div class="inline-actions">
+            <span id="inquiries-scope-badge" class="status-tag">Inbox Resmi</span>
+            <a href="/contact" class="btn btn-stock btn-compact" target="_blank" rel="noopener">Halaman Kontak</a>
+            <button type="button" class="btn btn-stock btn-compact" id="btn-refresh-inquiries">Segarkan</button>
+          </div>
+        </div>
+
+        <div id="inquiries-kpi-grid" class="sheet kpi-ledger"></div>
+
+        <div class="sheet table-card">
+          <div class="part-filter-toolbar">
+            <div class="part-search-wrap">
+              <label for="inq-search-input" class="visually-hidden">Cari tiket kontak</label>
+              <input id="inq-search-input" type="search" class="field-input" placeholder="Cari nomor tiket INQ, nama, kampus, email, atau pesan…" />
+            </div>
+            <div class="status-filter-group" id="inq-filter-group" role="group" aria-label="Filter status tiket kontak">
+              <button type="button" class="filter-pill active" data-inq-filter="ALL">Semua</button>
+              <button type="button" class="filter-pill" data-inq-filter="NEW">Baru</button>
+              <button type="button" class="filter-pill" data-inq-filter="IN_PROGRESS">Diproses</button>
+              <button type="button" class="filter-pill" data-inq-filter="RESOLVED">Selesai</button>
+            </div>
+          </div>
+
+          <div id="inquiries-list" class="inquiries-list" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL HAPUS / ANONIMISASI DATA PESERTA (UU PDP No. 27/2022) -->
+  <div id="pdp-purge-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pdp-modal-title">
+    <div class="sheet modal-box">
+      <h2 id="pdp-modal-title">Hapus / Anonimisasi Data Peserta (UU PDP)</h2>
+      <p id="pdp-modal-desc" class="modal-desc">Pilih tindakan pembersihan data pribadi pasca acara sesuai UU No. 27 Tahun 2022. Tindakan ini tidak dapat dibatalkan.</p>
+      <div class="field-group">
+        <label for="pdp-purge-mode" class="field-label">Mode pembersihan data</label>
+        <select id="pdp-purge-mode" class="field-input">
+          <option value="ANONYMIZE">Anonimisasi Data Sensitif (hapus NIK, selfie, GPS, kontak; simpan statistik)</option>
+          <option value="DELETE_ALL">Hapus Permanen Seluruh Baris Peserta, OTP &amp; Log Audit</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-stock" id="btn-cancel-pdp-purge">Batal</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-pdp-purge">Jalankan Pembersihan UU PDP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS SEMINAR -->
+  <div id="delete-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="sheet modal-box">
+      <h2 id="delete-modal-title">Konfirmasi Hapus Seminar</h2>
+      <p id="delete-modal-desc" class="modal-desc">Apakah Anda yakin ingin menghapus seminar ini? Seluruh data pendaftaran terkait akan ikut terhapus.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-stock" id="btn-cancel-delete">Batal</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-delete">Hapus Seminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN PROJECTOR QR MODAL -->
+  <div id="fullscreen-qr-modal" class="projector-fullscreen" hidden role="dialog" aria-modal="true" aria-labelledby="fs-qr-title">
+    <div class="fs-topbar">
+      <span class="fs-pill">Proyektor QR Dinamis</span>
+      <div class="fs-actions">
+        <button type="button" class="btn btn-stock btn-compact" id="btn-fs-regen">Kode QR Baru</button>
+        <button type="button" class="btn btn-outline-dark btn-compact" id="btn-fs-close">Tutup</button>
+      </div>
+    </div>
+    <div class="fs-stage">
+      <h2 id="fs-qr-title" class="fs-title">Proyektor Seminar</h2>
+      <p id="fs-qr-meta" class="fs-meta"></p>
+      <div class="fs-qr-frame">
+        <img id="fs-qr-img" src="/camera-poster.svg" width="284" height="284" alt="QR Code Sesi Seminar Proyektor" />
+      </div>
+      <div id="fs-qr-code" class="fs-code mono"></div>
+      <div class="fs-timer-wrap">
+        <span id="fs-countdown-label" class="fs-countdown-text">QR berubah otomatis dalam 10 detik</span>
+        <div class="timer-track"><div id="fs-timer-bar" class="timer-fill"></div></div>
+      </div>
+      <p class="fs-hint">Peserta: Buka Presensio di ponsel, aktifkan GPS, pilih Scan QR, lalu pindai kode di atas.</p>
+    </div>
+  </div>
+
+  <!-- MODAL PRATINJAU E-SERTIFIKAT DINAMIS (US-05) -->
+  <div id="cert-preview-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
+    <div class="sheet modal-box cert-modal-box">
+      <div class="table-head-row">
+        <div>
+          <h2 id="cert-modal-title">Pratinjau E-Sertifikat Dinamis</h2>
+          <p id="cert-modal-sub" class="page-sub">Nama peserta, judul acara, dan QR verifikasi otomatis tercetak dari database.</p>
+        </div>
+        <button type="button" class="btn btn-stock btn-compact" id="btn-close-cert-modal">Tutup</button>
+      </div>
+      <div class="cert-preview-frame">
+        <img id="cert-preview-img" src="/camera-poster.svg" alt="Pratinjau E-Sertifikat Peserta" />
+      </div>
+      <div class="modal-actions">
+        <a id="btn-cert-open-svg" href="#" target="_blank" rel="noopener" class="btn btn-stock">Buka Tab Baru</a>
+        <a id="btn-cert-download-pdf" href="#" download class="btn btn-primary">Unduh PDF (.pdf)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VERIFIKASI SELFIE PESERTA (US-07) -->
+  <div id="selfie-preview-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="selfie-modal-title">
+    <div class="sheet modal-box selfie-modal-box">
+      <div class="table-head-row">
+        <div>
+          <h2 id="selfie-modal-title">Verifikasi Selfie Check-In Peserta</h2>
+          <p id="selfie-modal-sub" class="page-sub">Pengecekan acak anti-joki fisik panitia.</p>
+        </div>
+        <button type="button" class="btn btn-stock btn-compact" id="btn-close-selfie-modal">Tutup</button>
+      </div>
+      <div class="selfie-preview-frame">
+        <img id="selfie-preview-img" src="/camera-poster.svg" alt="Foto Selfie Check-In Peserta" />
+      </div>
+      <div id="selfie-modal-meta" class="cell-sub mono" style="margin-top:var(--space-sm);"></div>
+    </div>
+  </div>
+
+  <script src="/vendor/jsQR.js"></script>
+  <script src="/admin.js?v=prem8" type="module"></script>
+</body>
+</html>

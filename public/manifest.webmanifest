@@ -1,0 +1,48 @@
+{
+  "name": "Presensio — Presensi Seminar Anti-Joki",
+  "short_name": "Presensio",
+  "description": "Platform presensi seminar anti-joki dengan QR dinamis 10 detik, geofencing GPS, dan e-sertifikat otomatis yang patuh UU PDP No. 27/2022.",
+  "lang": "id-ID",
+  "start_url": "/events",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f6fa",
+  "theme_color": "#1e3a8a",
+  "categories": ["education", "productivity", "business"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Portal Peserta & Scan QR",
+      "short_name": "Scan QR",
+      "description": "Buka daftar seminar dan pemindai QR kehadiran",
+      "url": "/events",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Verifikasi E-Sertifikat",
+      "short_name": "Verifikasi",
+      "description": "Periksa keaslian nomor e-sertifikat resmi Presensio",
+      "url": "/verify",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "presensio-edlink",
+  "version": "1.0.0",
+  "description": "Presensio — Sistem Registrasi & Presensi Seminar Kampus Model EdLink (WBS 2.2 / US-01)",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "start:https": "node src/https_server.js",
+    "test": "node --test tests/us01.test.js tests/qa_increment1.test.js tests/us02_dynamic_qr_geofence.test.js tests/us03_checkin_scanner.test.js tests/us04_dashboard_realtime_filter_export.test.js tests/us05_whatsapp_ecertificate.test.js tests/us06_ocr_networking_lpj_antijoki.test.js tests/us07_antijoki_invite_otp_selfie.test.js tests/security_critical_fixes.test.js tests/premium_multitenant_pdp.test.js tests/official_public_features.test.js tests/qrious_mobile_api.test.js tests/qrious_participant_crud.test.js tests/wbs31_qa_integration.test.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0",
+    "selfsigned": "^5.5.0"
+  }
+}

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: qrious-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.19.0"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DEMO_MODE
+        value: "false"
+      - key: ADMIN_PASS
+        generateValue: true

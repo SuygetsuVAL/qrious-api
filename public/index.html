@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presensio: Seminar Kampus &amp; Presensi QR EdLink</title>
+  <meta name="description" content="Aplikasi web responsif untuk pendaftaran seminar, tiket digital terverifikasi, micro-networking peserta, dan presensi QR dinamis berbasis lokasi." />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="canonical" href="https://presensio.id/events" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Presensio" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:title" content="Portal Peserta Seminar &amp; Presensi QR | Presensio" />
+  <meta property="og:description" content="Daftar seminar, simpan tiket digital, dan lakukan presensi QR dinamis 10 detik berbasis GPS geofencing." />
+  <meta property="og:image" content="/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="/og-image.png" />
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=prem8" />
+</head>
+<body>
+  <header class="topbar" id="app-topbar">
+    <div class="container topbar-inner">
+      <a href="#beranda" class="brand" id="brand-home" aria-label="Presensio Beranda">
+        <svg class="brand-mark" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+          <path class="mark-primary" d="M 28 86 V 48 C 28 36 36 28 48 28 H 86 V 54 H 54 V 86 Z" />
+          <path class="mark-primary" d="M 228 170 V 208 C 228 220 220 228 208 228 H 170 V 202 H 202 V 170 Z" />
+          <path class="mark-primary" d="M 54 128 L 80 102 L 116 138 L 90 164 Z" />
+          <path class="mark-accent" d="M 102 176 L 196 82 L 222 108 L 128 202 Z" />
+        </svg>
+        <span class="brand-name">Presensio</span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Navigasi Utama">
+        <button type="button" class="nav-link active" data-nav="beranda">Beranda</button>
+        <button type="button" class="nav-link" data-nav="scan">Scan QR</button>
+        <button type="button" class="nav-link" data-nav="notifikasi">Tiket Saya</button>
+      </nav>
+
+      <div class="topbar-right">
+        <a href="/" class="brand-back-link">Tentang &amp; Harga</a>
+        <span class="role-badge" id="topbar-role-badge" role="status" aria-live="polite">Pengguna</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content" id="app-main">
+    <!-- VIEW 1: BERANDA SEMINAR KAMPUS -->
+    <section id="view-beranda" class="view active" aria-labelledby="heading-beranda">
+      <div id="portal-scope-banner" class="sheet portal-scope-banner" hidden></div>
+      <div class="page-head">
+        <div class="page-head-copy">
+          <h1 id="heading-beranda" class="page-title">Jadwal Seminar Terbuka</h1>
+          <p class="page-subtitle">Pilih acara, simpan kartu tiket Anda, lalu pindai QR di ruangan untuk mencatat kehadiran.</p>
+        </div>
+        <div class="search-box">
+          <label for="search-input" class="visually-hidden">Cari seminar kampus</label>
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="16.65" y1="16.65" x2="21" y2="21" />
+          </svg>
+          <input id="search-input" type="search" placeholder="Cari judul, lokasi, atau kode sesi…" autocomplete="off" />
+        </div>
+      </div>
+
+      <div id="seminar-list" class="seminar-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- VIEW 2: DETAIL SEMINAR + DECISION + MICRO-NETWORKING -->
+    <section id="view-detail" class="view" hidden aria-labelledby="detail-title">
+      <button type="button" class="back-btn" id="btn-detail-back">Kembali ke Beranda</button>
+      <article class="sheet detail-sheet" id="detail-card-body"></article>
+
+      <section class="sheet detail-sheet networking-sheet" id="detail-networking-section" aria-labelledby="heading-networking">
+        <div class="net-head">
+          <div>
+            <h2 id="heading-networking" class="section-title">Micro-Networking Peserta</h2>
+            <p class="section-desc">Kenali profil singkat peserta lain di acara ini. Email, WhatsApp, dan nomor identitas tetap dirahasiakan.</p>
+          </div>
+          <span id="networking-count-pill" class="status-tag" role="status" aria-atomic="true">0 peserta</span>
+        </div>
+        <div class="net-search-row">
+          <label for="networking-search" class="visually-hidden">Cari peserta micro-networking</label>
+          <input id="networking-search" type="search" class="field-input" placeholder="Cari nama, instansi, atau topik diskusi…" />
+        </div>
+        <div id="networking-list" class="networking-grid" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <!-- VIEW 3: FORM IDENTITAS & REGISTRASI PESERTA (UMUM + SMART OCR AI) -->
+    <section id="view-form" class="view" hidden aria-labelledby="heading-form">
+      <button type="button" class="back-btn" id="btn-form-back">Kembali ke Detail</button>
+
+      <div class="form-layout">
+        <aside class="sheet summary-aside" id="form-seminar-summary"></aside>
+
+        <!-- US-07: PANEL KLAIM TIKET MODE TERTUTUP (KHUSUS UNDANGAN) -->
+        <div id="invite-claim-panel" class="sheet form-sheet" hidden>
+          <div class="sheet-top" style="margin-bottom:var(--space-sm);">
+            <span class="status-tag is-closed">Mode Tertutup · Khusus Undangan</span>
+            <span class="status-tag">Pendaftaran Publik Ditutup</span>
+          </div>
+          <h2 class="section-title">Klaim Tiket Peserta Undangan</h2>
+          <p class="section-desc">Seminar ini hanya untuk peserta yang terdaftar pada daftar undangan panitia. Buka tiket QR Anda menggunakan <strong>Verifikasi OTP</strong> atau <strong>Tautan Sekali Pakai</strong>.</p>
+
+          <div id="invite-claim-alert" class="alert" hidden role="status" aria-live="polite"></div>
+
+          <div class="otp-well">
+            <div class="otp-well-head">
+              <strong>1. Akses Tiket via Kode OTP Undangan</strong>
+              <span class="status-tag">Email / WhatsApp</span>
+            </div>
+            <div class="field-group" style="margin-top:var(--space-sm);">
+              <label for="invite_contact" class="field-label">Email atau Nomor WhatsApp Terdaftar</label>
+              <div class="otp-inline-row">
+                <input id="invite_contact" type="text" class="field-input" placeholder="nama@kampus.ac.id atau 081234567890" />
+                <button type="button" id="btn-invite-req-otp" class="btn btn-stock btn-compact">Kirim OTP</button>
+              </div>
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label for="invite_otp_code" class="field-label">Kode OTP (6 digit)</label>
+              <div class="otp-inline-row">
+                <input id="invite_otp_code" type="text" inputmode="numeric" maxlength="6" class="field-input mono" placeholder="Masukkan 6 digit OTP…" />
+                <button type="button" id="btn-invite-verify-otp" class="btn btn-primary btn-compact">Buka Tiket</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="otp-well" style="margin-top:var(--space-md);">
+            <div class="otp-well-head">
+              <strong>2. Atau Klaim via Token / Link Sekali Pakai</strong>
+              <span class="status-tag">Berlaku 1x Pakai</span>
+            </div>
+            <div class="field-group" style="margin-top:var(--space-sm);margin-bottom:0;">
+              <label for="invite_magic_token" class="field-label">Token Undangan (INV-…)</label>
+              <div class="otp-inline-row">
+                <input id="invite_magic_token" type="text" class="field-input mono" placeholder="Contoh: INV-8A12BC34..." />
+                <button type="button" id="btn-invite-claim-token" class="btn btn-primary btn-compact">Klaim Link</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form id="registration-form" class="sheet form-sheet" novalidate>
+          <h2 id="heading-form" class="section-title">Form Identitas Peserta</h2>
+          <p class="section-desc">Terbuka untuk mahasiswa, dosen, maupun peserta umum. Pindai kartu identitas dengan Smart OCR untuk mengisi otomatis.</p>
+
+          <div class="ocr-well">
+            <div class="ocr-well-copy">
+              <strong class="ocr-well-title">Smart OCR Kartu Identitas</strong>
+              <p class="ocr-sub">Unggah foto KTM, KTP, atau ID Card agar nama dan nomor identitas terisi otomatis.</p>
+            </div>
+            <button type="button" id="btn-ocr-identity" class="btn btn-stock btn-compact">Scan Kartu OCR</button>
+            <input type="file" id="ocr-identity-file" accept="image/*" hidden />
+          </div>
+          <div id="ocr-identity-status" class="alert" hidden role="status" aria-live="polite"></div>
+
+          <div id="form-alert" class="alert alert-error" hidden role="alert" tabindex="-1"></div>
+
+          <div class="field-group">
+            <label for="full_name" class="field-label">Nama Lengkap <span class="req" aria-hidden="true">*</span></label>
+            <input id="full_name" name="full_name" type="text" class="field-input" placeholder="Contoh: Wan Nur Habibi" autocomplete="name" required minlength="3" maxlength="100" />
+            <p class="field-error" id="err-full_name"></p>
+          </div>
+
+          <div class="identity-row" id="identity-field-row">
+            <div class="field-group">
+              <label for="identity_type" class="field-label">Jenis Identitas <span class="req" id="identity-type-req" aria-hidden="true">*</span></label>
+              <select id="identity_type" name="identity_type" class="field-input">
+                <option value="NIM">NIM (Mahasiswa)</option>
+                <option value="NIP">NIP (Dosen / Pegawai)</option>
+                <option value="NIK">NIK (KTP / Umum)</option>
+                <option value="ANGGOTA">Nomor Anggota</option>
+                <option value="LAINNYA">Lainnya</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="nim_instansi" class="field-label">Nomor Identitas <span id="identity-num-hint" class="req">*</span></label>
+              <input id="nim_instansi" name="nim_instansi" type="text" class="field-input mono" placeholder="Contoh: 6304240078" required minlength="4" maxlength="60" />
+              <p class="field-error" id="err-nim_instansi"></p>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="organization" class="field-label">Instansi / Kampus / Perusahaan</label>
+            <input id="organization" name="organization" type="text" class="field-input" placeholder="Contoh: Politeknik Negeri atau PT Teknologi Nusantara" autocomplete="organization" maxlength="100" />
+          </div>
+
+          <div class="field-group">
+            <label for="email" class="field-label">Email Aktif <span class="req" aria-hidden="true">*</span></label>
+            <input id="email" name="email" type="email" class="field-input" placeholder="habibi@kampus.ac.id" autocomplete="email" required />
+            <p class="field-error" id="err-email"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="whatsapp" class="field-label">Nomor WhatsApp untuk E-Sertifikat <span class="req" aria-hidden="true">*</span></label>
+            <input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" class="field-input mono" placeholder="081234567890" autocomplete="tel" required />
+            <p class="field-error" id="err-whatsapp"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="bio_networking" class="field-label">Profil Singkat &amp; Minat Diskusi</label>
+            <input id="bio_networking" name="bio_networking" type="text" class="field-input" placeholder="Contoh: Fokus pada rekayasa antarmuka, AI, dan keamanan web" maxlength="160" />
+          </div>
+
+          <label class="optin-row">
+            <input id="networking_opt_in" type="checkbox" checked />
+            <span>Tampilkan profil singkat saya pada daftar Micro-Networking acara ini (kontak pribadi tetap tersembunyi).</span>
+          </label>
+
+          <!-- UU PDP No. 27/2022: PERSETUJUAN EKSPLISIT PENDAFTARAN -->
+          <label class="optin-row pdp-consent-row">
+            <input id="pdp_consent" name="pdp_consent" type="checkbox" required />
+            <span>Saya menyetujui pemrosesan data identitas (NIM/NIP/NIK), email, nomor WhatsApp, dan koordinat GPS untuk presensi serta e-sertifikat sesuai <a href="/privacy" target="_blank" rel="noopener">Kebijakan Privasi (UU PDP No. 27/2022)</a> dan <a href="/terms" target="_blank" rel="noopener">Syarat Layanan</a>. <span class="req" aria-hidden="true">*</span></span>
+          </label>
+          <p class="field-error" id="err-pdp_consent"></p>
+
+          <!-- US-07: VERIFIKASI OTP MODE TERBUKA -->
+          <div id="open-otp-box" class="otp-well" hidden>
+            <div class="otp-well-head">
+              <strong>Verifikasi OTP Kepemilikan Email / WA (Wajib)</strong>
+              <span id="open-otp-badge" class="status-tag">Belum Terverifikasi</span>
+            </div>
+            <p class="ocr-sub" style="margin-top:4px;">Pastikan Email &amp; WhatsApp di atas sudah benar, lalu minta kode OTP 6 digit sebelum tiket QR diterbitkan.</p>
+            <div class="otp-inline-row" style="margin-top:var(--space-sm);">
+              <select id="open-otp-channel" class="field-input" style="max-width:260px;" aria-label="Kanal Pengiriman OTP">
+                <option value="EMAIL">Email (SMTP / Simulasi)</option>
+                <option value="WHATSAPP">WhatsApp (Simulasi)</option>
+              </select>
+              <button type="button" id="btn-open-req-otp" class="btn btn-stock btn-compact">Kirim Kode OTP</button>
+            </div>
+            <div class="otp-inline-row" style="margin-top:var(--space-xs);">
+              <input id="reg_otp_code" type="text" inputmode="numeric" maxlength="6" class="field-input mono" placeholder="Masukkan 6 digit kode OTP…" />
+              <button type="button" id="btn-open-verify-otp" class="btn btn-primary btn-compact">Verifikasi OTP</button>
+            </div>
+            <div id="open-otp-status" class="alert" hidden role="status" aria-live="polite" style="margin-top:var(--space-xs);margin-bottom:0;"></div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="btn-submit-reg" class="btn btn-primary btn-block">Simpan Identitas</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW 4: KONFIRMASI PENDAFTARAN BERHASIL -->
+    <section id="view-konfirmasi" class="view" hidden aria-labelledby="heading-konfirmasi">
+      <div class="sheet confirm-sheet" id="confirm-card-body"></div>
+    </section>
+
+    <!-- VIEW 5: SCAN QR EDLINK -->
+    <section id="view-scan" class="view" hidden aria-labelledby="heading-scan">
+      <div class="scan-shell">
+        <div class="sheet scan-sheet">
+          <h1 id="heading-scan" class="section-title">Presensi QR Ruangan</h1>
+          <p class="section-desc">Nyalakan kamera untuk memindai QR dinamis di layar proyektor, atau unggah tangkapan gambar QR.</p>
+
+          <div class="camera-frame" id="mobile-camera-frame">
+            <video id="mobile-camera-video" class="mobile-cam-video" poster="/camera-poster.svg" autoplay playsinline muted hidden></video>
+            <div class="mobile-cam-overlay">
+              <span class="camera-status-bar" id="mobile-cam-status" role="status" aria-live="polite">QR dinamis 10 detik, verifikasi GPS aktif</span>
+              <div class="viewfinder" aria-hidden="true">
+                <span class="vf-corner tl"></span>
+                <span class="vf-corner tr"></span>
+                <span class="vf-corner bl"></span>
+                <span class="vf-corner br"></span>
+                <span class="vf-line"></span>
+              </div>
+              <p class="camera-caption">Mendukung Chrome dan Safari Mobile (HTTPS). QR kedaluwarsa otomatis ditolak.</p>
+            </div>
+          </div>
+
+          <div class="mobile-cam-actions">
+            <button type="button" class="btn btn-primary btn-compact" id="btn-mobile-cam-toggle">Nyalakan Kamera</button>
+            <button type="button" class="btn btn-stock btn-compact" id="btn-mobile-upload-qr">Upload QR</button>
+            <button type="button" class="btn btn-stock btn-compact" id="btn-mobile-sound" aria-pressed="true">Suara: Aktif</button>
+            <input type="file" id="mobile-qr-file" accept="image/*" hidden />
+          </div>
+
+          <div class="gps-well" id="gps-status-box">
+            <div class="gps-top">
+              <strong class="gps-title">Verifikasi Lokasi GPS</strong>
+              <span id="gps-badge" class="status-tag" role="status" aria-live="polite">Mendeteksi…</span>
+            </div>
+            <p id="gps-coords-text" class="gps-coords">Menunggu koordinat GPS perangkat…</p>
+            <div class="gps-actions">
+              <button type="button" class="btn btn-stock btn-compact" id="btn-gps-real">Deteksi GPS Perangkat</button>
+            </div>
+          </div>
+
+          <!-- US-07: VERIFIKASI SELFIE CHECK-IN (OPSIONAL / WAJIB PER SEMINAR) -->
+          <div class="selfie-well" id="selfie-checkin-well">
+            <div class="gps-top">
+              <strong class="gps-title">Selfie Check-In (Anti-Joki Fisik)</strong>
+              <span id="selfie-policy-badge" class="status-tag">Opsional</span>
+            </div>
+            <p class="ocr-sub" style="margin-top:4px;">Foto selfie tampil di Data Peserta panitia untuk pengecekan acak. 1 perangkat tetap terkunci untuk 1 peserta per seminar.</p>
+            <label class="optin-row pdp-consent-row" style="margin-top:var(--space-xs);margin-bottom:var(--space-xs);">
+              <input id="selfie_pdp_consent" type="checkbox" />
+              <span>Saya menyetujui pengambilan foto wajah (selfie) untuk verifikasi kehadiran anti-joki sesuai <a href="/privacy" target="_blank" rel="noopener">Kebijakan Privasi (UU PDP)</a>; foto dihapus setelah masa retensi acara.</span>
+            </label>
+            <p class="field-error" id="err-selfie_consent"></p>
+            <div class="gps-actions" style="margin-top:var(--space-xs);">
+              <button type="button" class="btn btn-stock btn-compact" id="btn-selfie-cam">Ambil Selfie Kamera</button>
+              <button type="button" class="btn btn-stock btn-compact" id="btn-selfie-upload">Upload Foto Selfie</button>
+              <button type="button" class="btn btn-stock btn-compact" id="btn-selfie-clear" hidden>Hapus Foto</button>
+              <input type="file" id="selfie-file-input" accept="image/*" capture="user" hidden />
+            </div>
+            <div id="selfie-live-wrap" class="selfie-live-wrap" hidden>
+              <video id="selfie-live-video" class="selfie-live-video" poster="/camera-poster.svg" autoplay playsinline muted></video>
+              <div class="gps-actions" style="margin-top:var(--space-xs);">
+                <button type="button" class="btn btn-primary btn-compact" id="btn-selfie-snap">Jepret Selfie</button>
+                <button type="button" class="btn btn-stock btn-compact" id="btn-selfie-cancel">Batal</button>
+              </div>
+            </div>
+            <div id="selfie-preview-wrap" class="selfie-preview-box" hidden>
+              <img id="selfie-preview-thumb" src="/camera-poster.svg" width="64" height="64" alt="Pratinjau foto selfie check-in" />
+              <span class="status-tag is-open">Foto Selfie Siap Dikirim ✓</span>
+            </div>
+          </div>
+
+          <form id="scan-form" novalidate>
+            <div class="field-group">
+              <label for="scan_ticket_code" class="field-label">Kode Tiket Peserta <span class="label-hint">(otomatis terisi jika sudah mendaftar)</span></label>
+              <input id="scan_ticket_code" type="text" class="field-input mono" placeholder="Kosongkan jika baru langsung memindai QR acara" />
+            </div>
+            <div class="field-group">
+              <label for="scan_session_code" class="field-label">Token QR Dinamis Proyektor <span class="req" aria-hidden="true">*</span></label>
+              <input id="scan_session_code" type="text" class="field-input mono" placeholder="Contoh: SEM26-8492.179669554.A4F81C2E" required />
+            </div>
+            <div id="scan-alert" class="alert" hidden role="status" aria-live="polite"></div>
+            <button type="submit" class="btn btn-primary btn-block">Catat Presensi</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: NOTIFIKASI & TIKET SAYA -->
+    <section id="view-notifikasi" class="view" hidden aria-labelledby="heading-notifikasi">
+      <div class="page-head">
+        <div class="page-head-copy">
+          <h1 id="heading-notifikasi" class="page-title">Kartu Tiket &amp; Riwayat</h1>
+          <p class="page-subtitle">Salinan QR tiket tersimpan, status kehadiran, serta kesiapan e-sertifikat Anda.</p>
+        </div>
+        <form id="ticket-search-form" class="search-inline">
+          <label for="ticket-query" class="visually-hidden">Cari kode tiket Anda</label>
+          <input id="ticket-query" type="text" class="field-input" placeholder="Masukkan kode tiket (contoh: PRS-SEM26-774C)" />
+          <button type="submit" class="btn btn-primary btn-compact">Cari</button>
+        </form>
+      </div>
+      <div id="ticket-list" class="ticket-grid" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <!-- MODAL SCAN BERHASIL -->
+  <div id="scan-success-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-scan-title">
+    <div class="sheet modal-sheet" id="scan-modal-body"></div>
+  </div>
+
+  <!-- MODAL PERINGATAN BELUM ISI FORM IDENTITAS -->
+  <div id="identity-required-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-idreq-title">
+    <div class="sheet modal-sheet" id="identity-modal-body"></div>
+  </div>
+
+  <footer class="participant-footer">
+    <div class="container pfooter-inner">
+      <p class="pfooter-note">Presensio memproses data kehadiran sesuai UU PDP No. 27/2022.</p>
+      <nav class="pfooter-links" aria-label="Tautan Layanan &amp; Privasi">
+        <a href="/">Tentang &amp; Harga</a>
+        <a href="/verify">Verifikasi Sertifikat</a>
+        <a href="/contact">Kontak &amp; Bantuan</a>
+        <a href="/organizer/login">Masuk Penyelenggara</a>
+        <a href="/privacy">Kebijakan Privasi</a>
+        <a href="/terms">Syarat Layanan</a>
+        <a class="pfooter-social" href="https://www.instagram.com/presensio.id/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Resmi Presensio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span>@presensio.id</span>
+        </a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- MOBILE BOTTOM DOCK -->
+  <nav class="mobile-bottom-nav" aria-label="Navigasi Mobile">
+    <button type="button" class="mnav-btn active" data-nav="beranda">
+      <span class="mnav-icon-wrap" aria-hidden="true">
+        <svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z" />
+        </svg>
+      </span>
+      <span class="mnav-label">Beranda</span>
+    </button>
+
+    <button type="button" class="mnav-btn mnav-center" data-nav="scan">
+      <span class="mnav-icon-wrap mnav-scan-wrap" aria-hidden="true">
+        <svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M4 15v3a2 2 0 0 0 2 2h3M15 20h3a2 2 0 0 0 2-2v-3" />
+        </svg>
+      </span>
+      <span class="mnav-label">Scan QR</span>
+    </button>
+
+    <button type="button" class="mnav-btn" data-nav="notifikasi">
+      <span class="mnav-icon-wrap" aria-hidden="true">
+        <svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="M7 9h4M7 13h10" />
+        </svg>
+      </span>
+      <span class="mnav-label">Tiket</span>
+    </button>
+  </nav>
+
+  <script src="/vendor/jsQR.js"></script>
+  <script src="/app.js?v=prem7" type="module"></script>
+</body>
+</html>
